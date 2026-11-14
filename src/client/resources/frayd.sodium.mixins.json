@@ -1,0 +1,13 @@
+{
+	"required": false,
+	"package": "com.dev.client.mixin.sodium",
+	"plugin": "com.dev.client.mixin.sodium.SodiumMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractBlockRenderContextMixin",
+		"ChunkBuilderMeshingTaskMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

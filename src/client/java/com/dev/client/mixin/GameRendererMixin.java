@@ -1,0 +1,49 @@
+package com.dev.client.mixin;
+
+import com.dev.client.hook.GameRendererHooks;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import net.minecraft.client.Camera;
+import net.minecraft.client.gui.render.GuiRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(GameRenderer.class)
+public class GameRendererMixin {
+	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
+	private float frayd$noScreenWarp(float portal, float nausea, Operation<Float> original) {
+		return GameRendererHooks.screenWarp(portal, nausea);
+	}
+
+	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+	private void frayd$zoom(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
+		info.setReturnValue(GameRendererHooks.fov(info.getReturnValueF(), (GameRenderer) (Object) this, camera, partialTick, useFovSetting));
+	}
+
+	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+	private void frayd$noFreecamHand(CallbackInfo info) {
+		if (GameRendererHooks.hideHand()) {
+			info.cancel();
+		}
+	}
+
+	@Inject(method = "render", at = @At("HEAD"))
+	private void frayd$overlayStartFrame(CallbackInfo info) {
+		GameRendererHooks.startFrame();
+	}
+
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/state/GuiRenderState;reset()V", shift = At.Shift.AFTER))
+	private void frayd$overlayBeginGui(CallbackInfo info) {
+		GameRendererHooks.beginGui();
+	}
+
+	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
+	private void frayd$overlayEndFrame(GuiRenderer renderer, GpuBufferSlice fog, Operation<Void> original) {
+		GameRendererHooks.renderGui(renderer, fog);
+	}
+}

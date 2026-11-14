@@ -1,0 +1,48 @@
+{
+	"schemaVersion": 1,
+	"id": "frayd",
+	"version": "${version}",
+	"name": "Frayd",
+	"description": "Press . (period) to open the menu.",
+	"authors": [
+		"TomatoHater49"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "GPL-3.0-only",
+	"icon": "assets/frayd/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"preLaunch": [
+			"com.dev.LoaderCheck"
+		],
+		"main": [
+			"com.dev.Frayd"
+		],
+		"client": [
+			"com.dev.client.FraydClient"
+		]
+	},
+	"mixins": [
+		"frayd.mixins.json",
+		{
+			"config": "frayd.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "frayd.sodium.mixins.json",
+			"environment": "client"
+		}
+	],
+	"custom": {
+		"frayd:version_tag": "${version_tag}"
+	},
+	"depends": {
+		"fabricloader": "*",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

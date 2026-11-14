@@ -1,0 +1,24 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+// Should match your modid
+rootProject.name = 'frayd'
+
+// On an external drive (ExFAT), macOS creates and removes "._" metadata files while Gradle shuffles class files
+// around, which races Gradle's own cleanup and fails builds at random. So build on the internal disk instead
+// (build.gradle copies the finished jars back to build/libs in the project). This has to happen here, before any
+// plugin is applied: Loom records some output paths as soon as it's configured, and moving the build directory later
+// left the jar packing stale resources from the old location.
+gradle.beforeProject { project ->
+	if (project.projectDir.absolutePath.startsWith("/Volumes/")) {
+		project.layout.buildDirectory = new File(System.getProperty("user.home"), "Library/Caches/frayd-build")
+	}
+}

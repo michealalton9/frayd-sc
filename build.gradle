@@ -1,0 +1,246 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	maven {
+		name = "Modrinth"
+		url = "https://api.modrinth.com/maven"
+		content {
+			includeGroup "maven.modrinth"
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"frayd" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+}
+
+processResources {
+	def version = project.version
+	def versionTag = project.version_tag
+	inputs.property "version", version
+	inputs.property "versionTag", versionTag
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version, "version_tag": versionTag
+	}
+}
+
+// Stream Bypass's overlay window is a small native macOS app, compiled from Swift and bundled into the jar.
+// Skipped (with Stream Bypass unavailable) when not building on a Mac with swiftc.
+def overlayOutput = layout.buildDirectory.dir("generated/overlay")
+def compileOverlay = tasks.register("compileOverlay", Exec) {
+	def source = file("src/client/swift/FraydOverlay.swift")
+	def output = overlayOutput.get().file("FraydOverlay").asFile
+	def workDir = layout.buildDirectory.dir("tmp/overlay").get().asFile
+	onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX() }
+	inputs.file(source)
+	outputs.file(output)
+	doFirst {
+		output.parentFile.mkdirs()
+		workDir.mkdirs()
+	}
+	// Universal binary, so the jar works on Apple Silicon and Intel Macs
+	commandLine "bash", "-c", """
+		set -e
+		swiftc -O -target arm64-apple-macos12 '${source}' -o '${workDir}/arm64'
+		swiftc -O -target x86_64-apple-macos12 '${source}' -o '${workDir}/x86_64'
+		lipo -create '${workDir}/arm64' '${workDir}/x86_64' -output '${output}'
+	"""
+}
+def minecraftVersion = project.minecraft_version
+def tinyMappings = providers.provider {
+	try {
+		return loom.mappingConfiguration.tinyMappings.toFile()
+	} catch (Exception ignored) {
+		def dir = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${minecraftVersion}")
+		return dir.listFiles().findAll { it.name.startsWith("loom.mappings.") }
+				.collect { new File(it, "mappings.tiny") }.find { it.exists() }
+	}
+}
+def injectMappingsOutput = layout.buildDirectory.file("generated/inject/mappings.tsv.gz")
+def generateInjectMappings = tasks.register("generateInjectMappings") {
+	def source = tinyMappings.get()
+	def output = injectMappingsOutput.get().asFile
+	inputs.file(source)
+	outputs.file(output)
+	doLast {
+		def lines = source.readLines()
+		def namespaces = lines[0].split("\t")
+		def official = namespaces.findIndexOf { it == "official" } - 3
+		def intermediary = namespaces.findIndexOf { it == "intermediary" } - 3
+		def named = namespaces.findIndexOf { it == "named" } - 3
+		def classes = [:]
+		lines.each { line ->
+			if (line.startsWith("c\t")) {
+				def parts = line.split("\t", -1)
+				classes[parts[1 + official]] = parts[1 + intermediary]
+			}
+		}
+		def remap = { String desc -> desc.replaceAll(/L([^;]+);/) { all, name -> "L${classes.getOrDefault(name, name)};" } }
+		output.parentFile.mkdirs()
+		output.withOutputStream { stream ->
+			new java.util.zip.GZIPOutputStream(stream).withWriter("UTF-8") { writer ->
+				lines.each { line ->
+					def parts = line.split("\t", -1)
+					if (line.startsWith("c\t")) {
+						writer.write("c\t${parts[1 + intermediary]}\n")
+					} else if (line.startsWith("\tm\t") || line.startsWith("\tf\t")) {
+						def from = parts[3 + intermediary]
+						def to = parts[3 + named]
+						if (from != to) {
+							writer.write("${parts[1]}\t${remap(parts[2])}\t${from}\t${to}\n")
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+tasks.named("processClientResources", ProcessResources) {
+	from(compileOverlay) {
+		into("frayd/overlay")
+	}
+	from(generateInjectMappings) {
+		into("frayd/inject")
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+// On an external drive the build directory is on the internal disk (set in settings.gradle); copy the finished jars
+// back to build/libs in the project, where they've always been
+def onExternalDrive = projectDir.absolutePath.startsWith("/Volumes/")
+// Frayd-Injector-<version>.exe: a small Go launcher for Windows with the jar inside it, so a tester without Java
+// only needs this one file. It unpacks the jar to %LOCALAPPDATA%\Frayd, finds a Java 21 JDK or offers to download
+// one from Adoptium, and opens the injector. Skipped when Go isn't installed (brew install go)
+def launcherSource = file("src/windows/launcher")
+def launcherWork = layout.buildDirectory.dir("tmp/windowsLauncher")
+def launcherOutput = layout.buildDirectory.file("libs/Frayd-Injector-${project.version}.exe")
+def launcherJar = tasks.named("remapJar").flatMap { it.archiveFile }
+def goCandidates = ["/opt/homebrew/bin/go", "/usr/local/go/bin/go", "/usr/local/bin/go"]
+def windowsLauncher = tasks.register("windowsLauncher", Exec) {
+	inputs.dir(launcherSource)
+	inputs.file(launcherJar)
+	outputs.file(launcherOutput)
+	onlyIf { goCandidates.any { new File(it).canExecute() } }
+	workingDir(launcherWork)
+	environment("GOOS", "windows")
+	environment("GOARCH", "amd64")
+	environment("CGO_ENABLED", "0")
+	args("build", "-trimpath", "-ldflags", "-H=windowsgui -s -w", "-o", launcherOutput.get().asFile.absolutePath)
+	doFirst {
+		def work = launcherWork.get().asFile
+		work.deleteDir()
+		work.mkdirs()
+		launcherSource.eachFile { source ->
+			if (!source.name.startsWith("._")) {
+				java.nio.file.Files.copy(source.toPath(), new File(work, source.name).toPath())
+			}
+		}
+		java.nio.file.Files.copy(launcherJar.get().asFile.toPath(), new File(work, "frayd.jar").toPath())
+		executable(goCandidates.find { new File(it).canExecute() })
+	}
+}
+tasks.named("assemble") {
+	dependsOn(windowsLauncher)
+}
+
+def copyJarsToProject = tasks.register("copyJarsToProject", Copy) {
+	onlyIf { onExternalDrive }
+	from(tasks.named("remapJar"))
+	from(tasks.named("remapSourcesJar"))
+	from(windowsLauncher)
+	into(file("build/libs"))
+}
+tasks.named("build") {
+	finalizedBy(copyJarsToProject)
+}
+
+// macOS writes a "._" AppleDouble file beside any file that gets extended attributes (which it adds to files apps save)
+// on drives that can't store them, like this ExFAT one. They can't be turned off and come back after every edit, so
+// every task first deletes them from the project (the game's run folder and Gradle's caches are left alone). It walks
+// the folders itself because Gradle's file trees always hide "._" files (they're on its default excludes, which also
+// means they never end up in the jars)
+def projectRoot = projectDir
+def deleteAppleDouble = tasks.register("deleteAppleDouble") {
+	onlyIf { onExternalDrive }
+	doLast {
+		def skipped = [".gradle", "run", "build"] as Set
+		projectRoot.traverse(type: groovy.io.FileType.FILES, nameFilter: ~/\._.*/, preDir: { dir ->
+			dir.parentFile == projectRoot && skipped.contains(dir.name) ? groovy.io.FileVisitResult.SKIP_SUBTREE : groovy.io.FileVisitResult.CONTINUE
+		}) { it.delete() }
+	}
+}
+tasks.matching { it.name != "deleteAppleDouble" }.configureEach {
+	dependsOn(deleteAppleDouble)
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+
+	manifest {
+		attributes(
+				"Main-Class": "com.dev.inject.InjectorApp",
+				"Agent-Class": "com.dev.inject.FraydAgent",
+				"Can-Retransform-Classes": "true",
+				"Can-Redefine-Classes": "true"
+		)
+	}
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}

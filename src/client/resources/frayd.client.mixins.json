@@ -1,0 +1,44 @@
+{
+	"required": true,
+	"package": "com.dev.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AtmosphericFogEnvironmentMixin",
+		"BlockMixin",
+		"CameraMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"ClientPacketListenerMixin",
+		"EntityMixin",
+		"EndFlashStateMixin",
+		"EntityRendererMixin",
+		"FogRendererMixin",
+		"GameRendererMixin",
+		"GuiMixin",
+		"ItemEntityRendererMixin",
+		"ItemLayerRenderStateMixin",
+		"KeyboardHandlerMixin",
+		"KeyboardInputMixin",
+		"LevelMixin",
+		"LevelRendererMixin",
+		"LightTextureMixin",
+		"FluidStateMixin",
+		"LiquidBlockMixin",
+		"LivingEntityMixin",
+		"LocalPlayerMixin",
+		"MinecraftMixin",
+		"MobEffectFogEnvironmentMixin",
+		"MouseHandlerMixin",
+		"MultiPlayerGameModeMixin",
+		"PlayerMixin",
+		"PowderSnowBlockMixin",
+		"ScreenEffectRendererMixin",
+		"SectionCompilerMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
