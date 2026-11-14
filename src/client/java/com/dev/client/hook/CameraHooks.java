@@ -1,6 +1,7 @@
 package com.dev.client.hook;
 
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.FreeLook;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.ViewClip;
@@ -28,6 +29,10 @@ public final class CameraHooks {
 	public static float viewXRot(Entity entity, float partialTick) {
 		FreeLook freeLook = ModuleManager.get(FreeLook.class);
 		return freeLook.isActive() && entity == Minecraft.getInstance().player ? freeLook.cameraPitch() : entity.getViewXRot(partialTick);
+	}
+
+	public static float eyeHeight(Entity entity) {
+		return ModuleManager.get(Overheat.class).cameraEyeHeight(entity);
 	}
 
 	public static Float maxZoom(Camera camera, float distance) {

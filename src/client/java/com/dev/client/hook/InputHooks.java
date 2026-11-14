@@ -6,6 +6,7 @@ import com.dev.client.module.ModuleManager;
 import com.dev.client.module.movement.AutoBridger;
 import com.dev.client.module.movement.AutoJump;
 import com.dev.client.module.movement.SafeWalk;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.Zoom;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,7 @@ public final class InputHooks {
 			return;
 		}
 		ModuleManager.onKeyPressed(event.key());
+		ModuleManager.get(Overheat.class).onKeyPressed(event.key());
 		Minecraft mc = Minecraft.getInstance();
 		if (Injected.isActive() && FraydClient.isMenuKey(event) && mc.screen == null && window == mc.getWindow().handle()) {
 			menuRequested = true;
@@ -50,6 +52,7 @@ public final class InputHooks {
 		}
 		input.keyPresses = ModuleManager.get(SafeWalk.class).input(input.keyPresses, Access.moveVector(input));
 		input.keyPresses = ModuleManager.get(AutoJump.class).input(input.keyPresses);
+		input.keyPresses = ModuleManager.get(Overheat.class).input(input.keyPresses);
 		if (ModuleManager.get(Freecam.class).isActive() && !ModuleManager.get(AutoBridger.class).isDriving()) {
 			input.keyPresses = Input.EMPTY;
 			Access.setMoveVector(input, Vec2.ZERO);

@@ -12,6 +12,7 @@ import com.dev.client.module.movement.SafeWalk;
 import com.dev.client.module.movement.Speed;
 import com.dev.client.module.movement.Sprint;
 import com.dev.client.module.other.Reach;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.FreeLook;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.Zoom;
@@ -62,6 +63,9 @@ public final class PlayerHooks {
 		if (ModuleManager.get(Flight.class).move(mc.player)) {
 			return true;
 		}
+		if (ModuleManager.get(Overheat.class).moveRelative(entity, amount, input)) {
+			return true;
+		}
 		Speed speed = ModuleManager.get(Speed.class);
 		if (!speed.applies(mc.player)) {
 			return false;
@@ -89,6 +93,9 @@ public final class PlayerHooks {
 	}
 
 	public static boolean stayOnGround(boolean original, Player player) {
+		if (player == Minecraft.getInstance().player && ModuleManager.get(Overheat.class).isSliding()) {
+			return false;
+		}
 		return original || player == Minecraft.getInstance().player && ModuleManager.get(SafeWalk.class).stopsAtEdges();
 	}
 

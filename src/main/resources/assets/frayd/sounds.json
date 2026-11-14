@@ -1,0 +1,80 @@
+{
+	"overheat.wall_attach": {
+		"subtitle": "subtitles.frayd.overheat.wall_attach",
+		"sounds": [
+			"frayd:overheat/wall_attach"
+		]
+	},
+	"overheat.wall_let_go": {
+		"subtitle": "subtitles.frayd.overheat.wall_let_go",
+		"sounds": [
+			"frayd:overheat/wall_let_go"
+		]
+	},
+	"overheat.wall_slide": {
+		"subtitle": "subtitles.frayd.overheat.wall_slide",
+		"sounds": [
+			"frayd:overheat/wall_slide"
+		]
+	},
+	"overheat.dash": {
+		"subtitle": "subtitles.frayd.overheat.dash",
+		"sounds": [
+			"frayd:overheat/dash"
+		]
+	},
+	"overheat.recharge": {
+		"subtitle": "subtitles.frayd.overheat.recharge",
+		"sounds": [
+			"frayd:overheat/recharge"
+		]
+	},
+	"overheat.air_jump_recharge": {
+		"subtitle": "subtitles.frayd.overheat.air_jump_recharge",
+		"sounds": [
+			"frayd:overheat/air_jump_recharge"
+		]
+	},
+	"overheat.air_jump": {
+		"subtitle": "subtitles.frayd.overheat.air_jump",
+		"sounds": [
+			"frayd:overheat/air_jump"
+		]
+	},
+	"overheat.slide_start": {
+		"subtitle": "subtitles.frayd.overheat.slide_start",
+		"sounds": [
+			"frayd:overheat/slide_start"
+		]
+	},
+	"overheat.slide_sliding": {
+		"subtitle": "subtitles.frayd.overheat.slide_sliding",
+		"sounds": [
+			"frayd:overheat/slide_sliding"
+		]
+	},
+	"overheat.slide_sliding_loop": {
+		"subtitle": "subtitles.frayd.overheat.slide_sliding",
+		"sounds": [
+			"frayd:overheat/slide_sliding_loop"
+		]
+	},
+	"overheat.slide_end": {
+		"subtitle": "subtitles.frayd.overheat.slide_end",
+		"sounds": [
+			"frayd:overheat/slide_end"
+		]
+	},
+	"overheat.ability_gain": {
+		"subtitle": "subtitles.frayd.overheat.ability_gain",
+		"sounds": [
+			"frayd:overheat/ability_gain"
+		]
+	},
+	"overheat.ability_remove": {
+		"subtitle": "subtitles.frayd.overheat.ability_remove",
+		"sounds": [
+			"frayd:overheat/ability_remove"
+		]
+	}
+}

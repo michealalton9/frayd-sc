@@ -19,6 +19,7 @@ import com.dev.client.module.movement.AutoBridger;
 import com.dev.client.module.movement.Parkour;
 import com.dev.client.module.movement.ScreenMovement;
 import com.dev.client.module.other.NoFall;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.BlockEsp;
 import com.dev.client.module.render.BlockSelection;
 import com.dev.client.module.render.EntityEsp;
@@ -182,6 +183,7 @@ public class FraydClient implements ClientModInitializer {
 			ModuleManager.get(XrayBrute.class).tick(client);
 			ModuleManager.get(LightOverlay.class).tick(client);
 			ModuleManager.get(Freecam.class).tick(client);
+			ModuleManager.get(Overheat.class).tick(client);
 		});
 	}
 }

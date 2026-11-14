@@ -7,6 +7,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,6 +19,11 @@ public class GameRendererMixin {
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
 	private float frayd$noScreenWarp(float portal, float nausea, Operation<Float> original) {
 		return GameRendererHooks.screenWarp(portal, nausea);
+	}
+
+	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;rotation()Lorg/joml/Quaternionf;"))
+	private Quaternionf frayd$viewRotation(Camera camera, Operation<Quaternionf> original) {
+		return GameRendererHooks.viewRotation(camera);
 	}
 
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)

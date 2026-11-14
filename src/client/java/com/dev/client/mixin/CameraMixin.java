@@ -29,6 +29,11 @@ public abstract class CameraMixin {
 		return CameraHooks.viewXRot(entity, partialTick);
 	}
 
+	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getEyeHeight()F"))
+	private float frayd$eyeHeight(Entity entity, Operation<Float> original) {
+		return CameraHooks.eyeHeight(entity);
+	}
+
 	@Inject(method = "getMaxZoom", at = @At("HEAD"), cancellable = true)
 	private void frayd$viewClip(float distance, CallbackInfoReturnable<Float> info) {
 		Float zoom = CameraHooks.maxZoom((Camera) (Object) this, distance);

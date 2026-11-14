@@ -25,6 +25,8 @@ off as your own.
   ore colours.
 - **Reach** and **AntiHunger** are based on the hacks of the same names in [CheatUtils](https://github.com/Zergatul/cheatutils),
   copyright (c) 2022-present Zergatul, licensed under the MIT License.
+- **OVERHEAT**'s arm animations run on [Player Animation Library](https://github.com/ZigyTheBird/PlayerAnimationLibrary),
+  copyright (c) KosmX, Zigy and dima_dencep, licensed under the MIT License, bundled inside the Frayd jar.
 - **Fonts** (Comfortaa, Inter, JetBrains Mono, Lexend, Montserrat, Nunito, Poppins, Quicksand, Roboto) are licensed
   under the SIL Open Font License 1.1, and Ubuntu under the Ubuntu Font Licence 1.0. Their license texts are in
   `src/main/resources/assets/frayd/font/licenses/`.

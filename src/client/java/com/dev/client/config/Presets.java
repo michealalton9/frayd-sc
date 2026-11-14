@@ -51,7 +51,7 @@ public final class Presets {
 
 	public static void create(String name) {
 		String unique = uniqueName(name.strip());
-		Preset preset = new Preset(unique, uniqueFile(unique), withoutKeybinds(FraydConfig.snapshot()), System.currentTimeMillis());
+		Preset preset = new Preset(unique, uniqueFile(unique), FraydConfig.snapshot(), System.currentTimeMillis());
 		PRESETS.add(preset);
 		PRESETS.sort(ORDER);
 		write(preset);
@@ -60,7 +60,7 @@ public final class Presets {
 	}
 
 	public static void update(Preset preset) {
-		preset.data = withoutKeybinds(FraydConfig.snapshot());
+		preset.data = FraydConfig.snapshot();
 		preset.savedAt = System.currentTimeMillis();
 		write(preset);
 		markActive(preset);
@@ -78,7 +78,11 @@ public final class Presets {
 
 	public static void apply(Preset preset) {
 		List<Boolean> sessionStates = SESSION_ONLY.stream().map(type -> ModuleManager.get(type).isSwitchedOn()).toList();
-		FraydConfig.apply(withoutKeybinds(preset.data.deepCopy()));
+		JsonObject data = preset.data.deepCopy();
+		if (storesKeybinds(data)) {
+			resetKeybinds();
+		}
+		FraydConfig.apply(data);
 		for (int i = 0; i < SESSION_ONLY.size(); i++) {
 			ModuleManager.get(SESSION_ONLY.get(i)).setEnabled(sessionStates.get(i));
 		}
@@ -107,7 +111,7 @@ public final class Presets {
 		long now = System.currentTimeMillis();
 		if (now - statusCheckedAt > STATUS_CHECK_MILLIS) {
 			statusCheckedAt = now;
-			modified = !covers(withoutKeybinds(withoutSessionStates(preset.data.deepCopy())), withoutSessionStates(FraydConfig.snapshot()));
+			modified = !covers(withoutSessionStates(preset.data.deepCopy()), withoutSessionStates(FraydConfig.snapshot()));
 		}
 		return modified ? Status.MODIFIED : Status.ACTIVE;
 	}
@@ -117,10 +121,10 @@ public final class Presets {
 		statusCheckedAt = 0;
 	}
 
-	private static JsonObject withoutKeybinds(JsonObject snapshot) {
+	private static boolean storesKeybinds(JsonObject snapshot) {
 		JsonObject modules = snapshot.getAsJsonObject("modules");
 		if (modules == null) {
-			return snapshot;
+			return false;
 		}
 		for (Module module : ModuleManager.all()) {
 			JsonObject entry = modules.getAsJsonObject(module.getName());
@@ -129,12 +133,22 @@ public final class Presets {
 				continue;
 			}
 			for (Setting<?> setting : module.getSettings()) {
-				if (setting instanceof KeybindSetting) {
-					settings.remove(setting.getName());
+				if (setting instanceof KeybindSetting && settings.has(setting.getName())) {
+					return true;
 				}
 			}
 		}
-		return snapshot;
+		return false;
+	}
+
+	private static void resetKeybinds() {
+		for (Module module : ModuleManager.all()) {
+			for (Setting<?> setting : module.getSettings()) {
+				if (setting instanceof KeybindSetting) {
+					setting.reset();
+				}
+			}
+		}
 	}
 
 	private static JsonObject withoutSessionStates(JsonObject snapshot) {

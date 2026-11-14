@@ -14,6 +14,7 @@ import com.dev.client.module.ModuleManager;
 import com.dev.client.module.render.EntityEsp;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.Nametags;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.overlay.OverlayRenderer;
 import com.dev.client.text.TextRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -59,6 +60,7 @@ public final class HudManager {
 			if (mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
 				return;
 			}
+			ModuleManager.get(Overheat.class).renderHud(target, mc);
 			render(target, layout(graphics.guiWidth(), graphics.guiHeight(), false));
 			ToggleNotifications.renderPopup(target);
 		});

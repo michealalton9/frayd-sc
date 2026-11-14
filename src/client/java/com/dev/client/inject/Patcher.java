@@ -1,6 +1,5 @@
 package com.dev.client.inject;
 
-import com.dev.Frayd;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
@@ -27,6 +26,7 @@ import java.util.Map;
 final class Patcher implements ClassFileTransformer, Opcodes {
 	private final Map<String, List<Patch>> byClass = new HashMap<>();
 	private final Map<Patch, Integer> applied = new LinkedHashMap<>();
+	private final Map<String, Throwable> failures = new LinkedHashMap<>();
 
 	Patcher(List<Patch> patches) {
 		for (Patch patch : patches) {
@@ -53,6 +53,12 @@ final class Patcher implements ClassFileTransformer, Opcodes {
 		return missing;
 	}
 
+	synchronized Map<String, Throwable> takeFailures() {
+		Map<String, Throwable> taken = new LinkedHashMap<>(this.failures);
+		this.failures.clear();
+		return taken;
+	}
+
 	@Override
 	public byte[] transform(ClassLoader loader, String className, Class<?> redefined, ProtectionDomain domain, byte[] bytes) {
 		List<Patch> patches = this.byClass.get(className);
@@ -71,7 +77,9 @@ final class Patcher implements ClassFileTransformer, Opcodes {
 			node.accept(writer);
 			return writer.toByteArray();
 		} catch (Throwable e) {
-			Frayd.LOGGER.error("Frayd couldn't patch " + className, e);
+			synchronized (this) {
+				this.failures.put(className, e);
+			}
 			return null;
 		}
 	}

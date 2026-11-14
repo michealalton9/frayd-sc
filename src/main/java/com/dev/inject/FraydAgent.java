@@ -30,8 +30,14 @@ public final class FraydAgent {
 			}
 		} catch (Throwable e) {
 			Throwable cause = e.getCause() != null ? e.getCause() : e;
-			System.setProperty(STATUS_PROPERTY, "Failed: " + cause);
-			cause.printStackTrace();
+			System.setProperty(STATUS_PROPERTY, "Failed: " + cause + ", see " + InjectErrors.FILE + " in the Frayd folder.");
+			if (parts.length > 1 && !parts[1].isEmpty()) {
+				InjectErrors errors = new InjectErrors(Path.of(parts[1]), parts[0].equals(UNINJECT) ? "Uninject" : "Inject");
+				errors.add("The agent failed", cause);
+				errors.save();
+			} else {
+				cause.printStackTrace();
+			}
 		}
 	}
 

@@ -1,6 +1,7 @@
 package com.dev.client.hook;
 
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.NoRender;
@@ -12,6 +13,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Quaternionf;
 
 public final class GameRendererHooks {
 	private GameRendererHooks() {
@@ -23,7 +25,12 @@ public final class GameRendererHooks {
 	}
 
 	public static float fov(float original, GameRenderer renderer, Camera camera, float partialTick, boolean useFovSetting) {
-		return useFovSetting ? ModuleManager.get(Zoom.class).fov(original) : original;
+		float fov = useFovSetting ? ModuleManager.get(Zoom.class).fov(original) : original;
+		return fov + ModuleManager.get(Overheat.class).fovOffset();
+	}
+
+	public static Quaternionf viewRotation(Camera camera) {
+		return ModuleManager.get(Overheat.class).viewRotation(camera);
 	}
 
 	public static boolean hideHand() {

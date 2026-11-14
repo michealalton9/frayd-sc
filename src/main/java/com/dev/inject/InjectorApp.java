@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class InjectorApp {
-	private static final String REVISION = "t";
+	private static final String REVISION = "y";
 	private static final int REFRESH_MILLIS = 3000;
 	private static final int FRONT_POLL_MILLIS = 400;
 

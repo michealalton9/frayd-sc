@@ -92,6 +92,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
 import java.nio.ByteBuffer;
@@ -118,6 +119,8 @@ final class Patches {
 						.wrap(Entity.class, "getViewYRot", float.class, float.class).with(CameraHooks.class, "viewYRot"),
 				Patch.method(Camera.class, "setup", void.class, Level.class, Entity.class, boolean.class, boolean.class, float.class)
 						.wrap(Entity.class, "getViewXRot", float.class, float.class).with(CameraHooks.class, "viewXRot"),
+				Patch.method(Camera.class, "tick", void.class)
+						.wrap(Entity.class, "getEyeHeight", float.class).with(CameraHooks.class, "eyeHeight"),
 				Patch.method(Camera.class, "getMaxZoom", float.class, float.class)
 						.head().self().replace(CameraHooks.class, "maxZoom"),
 
@@ -146,6 +149,8 @@ final class Patches {
 
 				Patch.method(GameRenderer.class, "renderLevel", void.class, DeltaTracker.class)
 						.wrap(Math.class, "max", float.class, float.class, float.class).with(GameRendererHooks.class, "screenWarp"),
+				Patch.method(GameRenderer.class, "renderLevel", void.class, DeltaTracker.class)
+						.wrap(Camera.class, "rotation", Quaternionf.class).with(GameRendererHooks.class, "viewRotation"),
 				Patch.method(GameRenderer.class, "getFov", float.class, Camera.class, float.class, boolean.class)
 						.returns().self().modify(GameRendererHooks.class, "fov"),
 				Patch.method(GameRenderer.class, "renderItemInHand", void.class, float.class, boolean.class, Matrix4f.class)

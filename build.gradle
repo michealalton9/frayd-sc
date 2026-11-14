@@ -11,6 +11,14 @@ repositories {
 			includeGroup "maven.modrinth"
 		}
 	}
+	maven {
+		name = "Redlance"
+		url = "https://repo.redlance.org/public"
+		content {
+			includeGroup "com.zigythebird.playeranim"
+			includeGroup "org.redlance.mochafloats"
+		}
+	}
 }
 
 loom {
@@ -34,6 +42,12 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+
+	modImplementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.player_animation_library_version}") {
+		exclude group: "com.zigythebird.playeranim", module: "PlayerAnimationLibCore"
+		exclude group: "net.fabricmc", module: "fabric-loader"
+	}
+	include "com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.player_animation_library_version}"
 }
 
 processResources {

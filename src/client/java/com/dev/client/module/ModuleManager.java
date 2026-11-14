@@ -17,6 +17,7 @@ import com.dev.client.module.movement.Timer;
 import com.dev.client.module.render.LogOutEsp;
 import com.dev.client.module.render.FreeLook;
 import com.dev.client.module.render.LightOverlay;
+import com.dev.client.module.render.BaseFinder;
 import com.dev.client.module.combat.AttributeSwap;
 import com.dev.client.module.combat.AutoAttack;
 import com.dev.client.module.combat.AutoTotem;
@@ -29,6 +30,7 @@ import com.dev.client.module.movement.SafeWalk;
 import com.dev.client.module.movement.Sprint;
 import com.dev.client.module.other.AntiHunger;
 import com.dev.client.module.other.NoFall;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.other.Reach;
 import com.dev.client.module.movement.Step;
 import com.dev.client.module.render.BlockEsp;
@@ -112,14 +114,16 @@ public final class ModuleManager {
 			new Zoom(),
 			new StreamBypass(),
 			new UiMove(),
+			new Overheat(),
 			new LogOutEsp(),
 			new FreeLook(),
-			new LightOverlay()
+			new LightOverlay(),
+			new BaseFinder()
 	);
 
 	private static final Set<Class<? extends Module>> UNSAFE = Set.of(NoFall.class, Reach.class, AntiHunger.class, Hitboxes.class,
 			Criticals.class, Velocity.class, Flight.class, Speed.class, AirJump.class, AirPlace.class, Jesus.class, TridentBoost.class,
-			Timer.class, Step.class);
+			Timer.class, Step.class, Overheat.class);
 	private static final Map<Class<? extends Module>, Module> BY_CLASS = new HashMap<>();
 
 	static {

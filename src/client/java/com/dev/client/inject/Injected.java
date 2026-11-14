@@ -7,6 +7,7 @@ import com.dev.client.config.FraydPaths;
 import com.dev.client.hook.Access;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
+import com.dev.inject.InjectErrors;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -18,8 +19,6 @@ import java.lang.instrument.Instrumentation;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -43,52 +42,58 @@ public final class Injected {
 		if (FabricLoader.getInstance().isModLoaded(Frayd.MOD_ID)) {
 			return report("Frayd is installed as a mod in this game, remove it from the mods folder to inject.");
 		}
-		return onRenderThread(() -> start(inst, Path.of(folder), Path.of(jar)));
+		InjectErrors errors = new InjectErrors(Path.of(folder), "Inject");
+		return onRenderThread(() -> start(inst, Path.of(folder), Path.of(jar), errors), errors);
 	}
 
 	public static String uninject() {
-		return onRenderThread(Injected::stop);
+		InjectErrors errors = new InjectErrors(FraydPaths.folder(), "Uninject");
+		return onRenderThread(() -> stop(errors), errors);
 	}
 
-	private static String onRenderThread(Supplier<String> task) {
+	private static String onRenderThread(Supplier<String> task, InjectErrors errors) {
 		try {
 			return Minecraft.getInstance().submit(task).get(WAIT_SECONDS, TimeUnit.SECONDS);
 		} catch (Exception e) {
-			Frayd.LOGGER.error("Frayd inject failed", e);
-			return report("Failed: " + e);
+			errors.add("Frayd didn't finish on the render thread", e);
+			errors.save();
+			return report("Failed: " + e + seeFile());
 		}
 	}
 
-	private static String start(Instrumentation inst, Path folder, Path jar) {
+	private static String start(Instrumentation inst, Path folder, Path jar, InjectErrors errors) {
 		if (active) {
 			return report("Already injected.");
 		}
 		try {
 			MethodHandles.lookup().ensureInitialized(Access.class);
 		} catch (Throwable e) {
-			Frayd.LOGGER.error("Frayd couldn't find the game's methods", e);
+			errors.add("Frayd couldn't find the game's methods", e);
+			errors.save();
 			Throwable cause = e.getCause() != null ? e.getCause() : e;
-			return report("Failed: couldn't find the game's methods (" + cause + "), restart the game before trying again.");
+			return report("Failed: couldn't find the game's methods (" + cause + "), restart the game before trying again" + seeFile());
 		}
 		instrumentation = inst;
 		FraydPaths.useFolder(folder);
 		patcher = new Patcher(Patches.all());
 		inst.addTransformer(patcher, true);
-		List<String> problems = retransform();
-		problems.addAll(patcher.missing());
+		retransform(errors);
+		for (String missing : patcher.missing()) {
+			errors.add("Patch matched nothing: " + missing, null);
+		}
 		FraydClient.start();
 		active = true;
 		try {
 			FraydResources.add(Minecraft.getInstance(), jar);
 		} catch (Exception e) {
-			Frayd.LOGGER.error("Frayd couldn't add its resources", e);
-			problems.add("resources: " + e);
+			errors.add("Frayd couldn't add its resources", e);
 		}
-		problems.forEach(problem -> Frayd.LOGGER.warn("Frayd inject: " + problem));
-		return report(problems.isEmpty() ? "Injected." : "Injected with " + problems.size() + " problem(s), see the game log.");
+		Frayd.LOGGER.info("jindected WOAH WOAH WOAH");
+		errors.save();
+		return report(errors.count() == 0 ? "Injected." : "Injected with " + errors.count() + " problem(s)" + seeFile());
 	}
 
-	private static String stop() {
+	private static String stop(InjectErrors errors) {
 		if (!active) {
 			return report("Not injected.");
 		}
@@ -103,35 +108,37 @@ public final class Injected {
 		FraydClient.stop();
 		active = false;
 		instrumentation.removeTransformer(patcher);
-		List<String> problems = retransform();
+		retransform(errors);
 		HudElementRegistry.removeElement(Frayd.id("hud"));
-		removePipelines();
+		removePipelines(errors);
 		FraydResources.remove(mc);
-		problems.forEach(problem -> Frayd.LOGGER.warn("Frayd uninject: " + problem));
-		return report(problems.isEmpty() ? "Uninjected." : "Uninjected with " + problems.size() + " problem(s), see the game log.");
+		errors.save();
+		return report(errors.count() == 0 ? "Uninjected." : "Uninjected with " + errors.count() + " problem(s)" + seeFile());
 	}
 
-	private static List<String> retransform() {
-		List<String> problems = new ArrayList<>();
+	private static void retransform(InjectErrors errors) {
 		for (Class<?> target : patcher.targets()) {
 			try {
 				instrumentation.retransformClasses(target);
 			} catch (Throwable e) {
-				Frayd.LOGGER.error("Frayd couldn't retransform " + target.getName(), e);
-				problems.add(target.getSimpleName() + ": " + e);
+				errors.add("Frayd couldn't retransform " + target.getName(), e);
 			}
 		}
-		return problems;
+		patcher.takeFailures().forEach((className, e) -> errors.add("Frayd couldn't patch " + className, e));
+	}
+
+	private static String seeFile() {
+		return ", see " + InjectErrors.FILE + " in the Frayd folder.";
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void removePipelines() {
+	private static void removePipelines(InjectErrors errors) {
 		try {
 			MethodHandle getter = Names.getter(RenderPipelines.class, "PIPELINES_BY_LOCATION");
 			Map<Identifier, RenderPipeline> pipelines = (Map<Identifier, RenderPipeline>) getter.invoke();
 			pipelines.keySet().removeIf(id -> id.getNamespace().equals(Frayd.MOD_ID));
 		} catch (Throwable e) {
-			Frayd.LOGGER.warn("Frayd couldn't remove its render pipelines", e);
+			errors.add("Frayd couldn't remove its render pipelines", e);
 		}
 	}
 

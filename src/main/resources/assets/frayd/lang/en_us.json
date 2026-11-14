@@ -1,4 +1,16 @@
 {
 	"key.category.frayd.main": "Frayd",
-	"key.frayd.open_menu": "Open Frayd Menu"
+	"key.frayd.open_menu": "Open Frayd Menu",
+	"subtitles.frayd.overheat.wall_attach": "Grab wall",
+	"subtitles.frayd.overheat.wall_let_go": "Kick off wall",
+	"subtitles.frayd.overheat.wall_slide": "Sliding along wall",
+	"subtitles.frayd.overheat.dash": "Dash",
+	"subtitles.frayd.overheat.recharge": "Dash recharged",
+	"subtitles.frayd.overheat.air_jump_recharge": "Air jump recharged",
+	"subtitles.frayd.overheat.air_jump": "Air jump",
+	"subtitles.frayd.overheat.slide_start": "Slide",
+	"subtitles.frayd.overheat.slide_sliding": "Sliding",
+	"subtitles.frayd.overheat.slide_end": "Slide ends",
+	"subtitles.frayd.overheat.ability_gain": "Ability gained",
+	"subtitles.frayd.overheat.ability_remove": "Ability lost"
 }

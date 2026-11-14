@@ -9,7 +9,11 @@ public class KeybindSetting extends Setting<Integer> {
 	public static final int NONE = GLFW.GLFW_KEY_UNKNOWN;
 
 	public KeybindSetting(String name) {
-		super(name, NONE);
+		this(name, NONE);
+	}
+
+	public KeybindSetting(String name, int defaultKey) {
+		super(name, defaultKey);
 	}
 
 	public boolean isBound() {
