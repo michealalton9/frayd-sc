@@ -6,9 +6,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -50,5 +53,10 @@ public class LevelRendererMixin {
 			Matrix4f modelView, Matrix4f projection, Matrix4f cullingProjection, GpuBufferSlice fog, Vector4f fogColor, boolean renderSky,
 			CallbackInfo info) {
 		LevelHooks.beforeRenderLevel(allocator, deltaTracker, renderOutline, camera, modelView, projection);
+	}
+
+	@Inject(method = "submitEntities", at = @At("HEAD"))
+	private void frayd$overheatArms(PoseStack poseStack, LevelRenderState levelState, SubmitNodeCollector collector, CallbackInfo info) {
+		LevelHooks.beforeSubmitEntities(poseStack, levelState, collector);
 	}
 }

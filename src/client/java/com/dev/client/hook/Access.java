@@ -2,6 +2,10 @@ package com.dev.client.hook;
 
 import com.dev.client.inject.Names;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.lang.invoke.MethodHandle;
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
@@ -17,6 +21,8 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.FeatureSorter;
@@ -30,13 +36,9 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-import java.lang.invoke.MethodHandle;
-import java.nio.ByteBuffer;
-import java.util.List;
-import java.util.function.Supplier;
-
 public final class Access {
 	private static final MethodHandle START_ATTACK = Names.method(Minecraft.class, "startAttack", boolean.class);
+	private static final MethodHandle BACK_OFF_FROM_EDGE = Names.method(Entity.class, "maybeBackOffFromEdge", Vec3.class, Vec3.class, MoverType.class);
 	private static final MethodHandle START_USE_ITEM = Names.method(Minecraft.class, "startUseItem", void.class);
 	private static final MethodHandle ENSURE_CARRIED_ITEM = Names.method(MultiPlayerGameMode.class, "ensureHasSentCarriedItem", void.class);
 	private static final MethodHandle SEND_SPRINTING = Names.method(LocalPlayer.class, "sendIsSprintingIfNeeded", void.class);
@@ -74,6 +76,14 @@ public final class Access {
 	private static final MethodHandle FEATURES_PER_STEP = Names.getter(ChunkGenerator.class, "featuresPerStep");
 
 	private Access() {
+	}
+
+	public static Vec3 maybeBackOffFromEdge(Entity entity, Vec3 movement, MoverType type) {
+		try {
+			return (Vec3) BACK_OFF_FROM_EDGE.invokeExact(entity, movement, type);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
 	}
 
 	public static boolean startAttack(Minecraft mc) {

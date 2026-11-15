@@ -1,15 +1,21 @@
 package com.dev.client.hook;
 
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.overheat.ArmsPass;
+import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.BlockEsp;
 import com.dev.client.module.render.BlockSelection;
 import com.dev.client.module.render.NoRender;
 import com.dev.client.module.render.ScreenProjection;
 import com.dev.client.module.render.TimeChanger;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -51,5 +57,9 @@ public final class LevelHooks {
 	public static void beforeRenderLevel(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean renderOutline, Camera camera,
 			Matrix4f modelView, Matrix4f projection) {
 		ScreenProjection.capture(modelView, projection, camera.position());
+	}
+
+	public static void beforeSubmitEntities(PoseStack poseStack, LevelRenderState levelState, SubmitNodeCollector collector) {
+		ArmsPass.takeFromWorld(Minecraft.getInstance(), ModuleManager.get(Overheat.class), levelState);
 	}
 }

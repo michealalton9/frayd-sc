@@ -17,7 +17,7 @@ off as your own.
 
 ## Credits
 
-- **NoFall**, **Nametags**, **Parkour** and **AirPlace** are ported from [Meteor Client](https://github.com/MeteorDevelopment/meteor-client)'s modules of the same names,
+- **NoFall**, **Nametags**, **Parkour**, **AirPlace** and **Velocity** are ported from [Meteor Client](https://github.com/MeteorDevelopment/meteor-client)'s modules of the same names,
   copyright (c) Meteor Development, licensed under GPL-3.0. **Flight**'s Packet anti-kick is ported from Meteor's Flight
   module too (only the anti-kick, not its flight).
 - **Xray (Brute)** started as a port of the OreSim module of [Meteor Rejects](https://github.com/AntiCope/meteor-rejects),

@@ -20,6 +20,9 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyboardHandler;
@@ -69,24 +72,29 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.PowderSnowBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -94,10 +102,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector4f;
-
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.List;
 
 final class Patches {
 	private Patches() {
@@ -130,6 +134,20 @@ final class Patches {
 						.tail().run(PacketHooks.class, "afterSetTime"),
 				Patch.method(ClientPacketListener.class, "handleDamageEvent", void.class, ClientboundDamageEventPacket.class)
 						.tail().run(PacketHooks.class, "afterDamageEvent"),
+				Patch.method(ClientPacketListener.class, "handleSetEntityMotion", void.class, ClientboundSetEntityMotionPacket.class)
+						.wrap(Entity.class, "lerpMotion", void.class, Vec3.class).with(PacketHooks.class, "entityMotion"),
+				Patch.method(ClientPacketListener.class, "handleExplosion", void.class, ClientboundExplodePacket.class)
+						.tail().run(PacketHooks.class, "afterExplosion"),
+				Patch.method(Entity.class, "updateFluidHeightAndDoFluidPushing", boolean.class, TagKey.class, double.class)
+						.wrap(Entity.class, "setDeltaMovement", void.class, Vec3.class).with(EntityHooks.class, "fluidPush"),
+				Patch.method(Entity.class, "move", void.class, MoverType.class, Vec3.class)
+						.wrap(Entity.class, "maybeBackOffFromEdge", Vec3.class, Vec3.class, MoverType.class).with(EntityHooks.class, "backOffFromEdge"),
+				Patch.method(Entity.class, "push", void.class, double.class, double.class, double.class)
+						.head().self().cancel(EntityHooks.class, "push"),
+				Patch.method(LocalPlayer.class, "moveTowardsClosestSpace", void.class, double.class, double.class)
+						.head().self().cancel(PlayerHooks.class, "pushOutOfBlocks"),
+				Patch.method(FishingHook.class, "pullEntity", void.class, Entity.class)
+						.head().self().cancel(EntityHooks.class, "fishingPull"),
 
 				Patch.method(Entity.class, "moveRelative", void.class, float.class, Vec3.class)
 						.head().self().cancel(PlayerHooks.class, "moveRelative"),
@@ -154,7 +172,11 @@ final class Patches {
 				Patch.method(GameRenderer.class, "getFov", float.class, Camera.class, float.class, boolean.class)
 						.returns().self().modify(GameRendererHooks.class, "fov"),
 				Patch.method(GameRenderer.class, "renderItemInHand", void.class, float.class, boolean.class, Matrix4f.class)
+						.head().run(GameRendererHooks.class, "beforeItemInHand"),
+				Patch.method(GameRenderer.class, "renderItemInHand", void.class, float.class, boolean.class, Matrix4f.class)
 						.head().cancel(GameRendererHooks.class, "hideHand"),
+				Patch.method(LevelRenderer.class, "submitEntities", void.class, PoseStack.class, LevelRenderState.class, SubmitNodeCollector.class)
+						.head().run(LevelHooks.class, "beforeSubmitEntities"),
 				Patch.method(GameRenderer.class, "render", void.class, DeltaTracker.class, boolean.class)
 						.head().run(GameRendererHooks.class, "startFrame"),
 				Patch.method(GameRenderer.class, "render", void.class, DeltaTracker.class, boolean.class)

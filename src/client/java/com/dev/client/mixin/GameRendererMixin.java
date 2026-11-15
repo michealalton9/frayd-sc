@@ -7,6 +7,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,6 +30,11 @@ public class GameRendererMixin {
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
 	private void frayd$zoom(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
 		info.setReturnValue(GameRendererHooks.fov(info.getReturnValueF(), (GameRenderer) (Object) this, camera, partialTick, useFovSetting));
+	}
+
+	@Inject(method = "renderItemInHand", at = @At("HEAD"))
+	private void frayd$overheatArms(float partialTick, boolean sleeping, Matrix4f view, CallbackInfo info) {
+		GameRendererHooks.beforeItemInHand(partialTick, sleeping, view);
 	}
 
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)

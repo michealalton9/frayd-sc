@@ -9,15 +9,16 @@ import com.dev.client.hook.InputHooks;
 import com.dev.client.hud.HudManager;
 import com.dev.client.hud.TpsTracker;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.combat.Velocity;
 import com.dev.client.module.movement.AirJump;
 import com.dev.client.module.movement.AirPlace;
+import com.dev.client.module.movement.AutoBridger;
 import com.dev.client.module.movement.AutoJump;
 import com.dev.client.module.movement.Flight;
-import com.dev.client.module.movement.Step;
 import com.dev.client.module.movement.Jesus;
-import com.dev.client.module.movement.AutoBridger;
 import com.dev.client.module.movement.Parkour;
 import com.dev.client.module.movement.ScreenMovement;
+import com.dev.client.module.movement.Step;
 import com.dev.client.module.other.NoFall;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.BlockEsp;
@@ -28,8 +29,8 @@ import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.HitRange;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.ItemLocator;
-import com.dev.client.module.render.LogOutEsp;
 import com.dev.client.module.render.LightOverlay;
+import com.dev.client.module.render.LogOutEsp;
 import com.dev.client.module.render.NoRender;
 import com.dev.client.module.render.PlayerEsp;
 import com.dev.client.module.render.PlayerTracer;
@@ -88,11 +89,11 @@ public class FraydClient implements ClientModInitializer {
 		WorldRenderTypes.register();
 		ItemHighlight.register();
 		OverlayRenderer.register();
-		HudManager.register();
 		if (registered) {
 			return;
 		}
 		registered = true;
+		HudManager.register();
 		NoRender.registerHudHooks();
 		WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
 			if (!running) {
@@ -162,6 +163,7 @@ public class FraydClient implements ClientModInitializer {
 			ModuleManager.get(Step.class).tick(client);
 			ModuleManager.get(AutoJump.class).tick(client);
 			ModuleManager.get(Flight.class).tick(client);
+			ModuleManager.get(Velocity.class).tick(client);
 			ModuleManager.get(Jesus.class).tick(client);
 			ScreenMovement.tick(client);
 		});

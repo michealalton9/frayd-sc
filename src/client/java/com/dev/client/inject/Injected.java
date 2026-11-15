@@ -9,7 +9,6 @@ import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
 import com.dev.inject.InjectErrors;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -109,7 +108,6 @@ public final class Injected {
 		active = false;
 		instrumentation.removeTransformer(patcher);
 		retransform(errors);
-		HudElementRegistry.removeElement(Frayd.id("hud"));
 		removePipelines(errors);
 		FraydResources.remove(mc);
 		errors.save();

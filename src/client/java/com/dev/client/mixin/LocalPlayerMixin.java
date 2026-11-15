@@ -21,4 +21,11 @@ public class LocalPlayerMixin {
 	private boolean frayd$autoSprint(Input input, Operation<Boolean> original) {
 		return PlayerHooks.sprintKey(input);
 	}
+
+	@Inject(method = "moveTowardsClosestSpace", at = @At("HEAD"), cancellable = true)
+	private void frayd$blockPush(double x, double z, CallbackInfo info) {
+		if (PlayerHooks.pushOutOfBlocks((LocalPlayer) (Object) this, x, z)) {
+			info.cancel();
+		}
+	}
 }

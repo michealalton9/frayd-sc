@@ -1,6 +1,7 @@
 package com.dev.client.hook;
 
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.overheat.ArmsPass;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.ItemHighlight;
@@ -13,6 +14,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 public final class GameRendererHooks {
@@ -50,5 +52,9 @@ public final class GameRendererHooks {
 	public static void renderGui(GuiRenderer renderer, GpuBufferSlice fog) {
 		renderer.render(fog);
 		OverlayRenderer.endFrame(Minecraft.getInstance(), fog);
+	}
+
+	public static void beforeItemInHand(float partialTick, boolean sleeping, Matrix4f view) {
+		ArmsPass.drawInHandPass(Minecraft.getInstance(), view);
 	}
 }

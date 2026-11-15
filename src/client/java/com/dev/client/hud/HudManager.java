@@ -1,6 +1,7 @@
 package com.dev.client.hud;
 
 import com.dev.Frayd;
+import com.dev.client.FraydClient;
 import com.dev.client.config.FraydConfig;
 import com.dev.client.hud.component.FpsHud;
 import com.dev.client.hud.component.LookDirectionHud;
@@ -48,7 +49,7 @@ public final class HudManager {
 	public static void register() {
 		HudElementRegistry.addLast(Frayd.id("hud"), (graphics, deltaTracker) -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player == null) {
+			if (!FraydClient.isRunning() || mc.player == null) {
 				return;
 			}
 			GuiGraphics target = OverlayRenderer.gui(graphics);

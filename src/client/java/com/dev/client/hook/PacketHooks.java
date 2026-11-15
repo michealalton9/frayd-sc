@@ -2,14 +2,19 @@ package com.dev.client.hook;
 
 import com.dev.client.hud.TpsTracker;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.combat.Velocity;
 import com.dev.client.module.movement.Flight;
 import com.dev.client.module.other.AntiHunger;
 import com.dev.client.module.other.NoFall;
 import com.dev.client.module.render.LogOutEsp;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 public final class PacketHooks {
 	private PacketHooks() {
@@ -29,5 +34,20 @@ public final class PacketHooks {
 
 	public static void afterSetTime(ClientboundSetTimePacket packet) {
 		TpsTracker.onTimeUpdate(packet.gameTime());
+	}
+
+	public static void entityMotion(Entity entity, Vec3 movement) {
+		Minecraft mc = Minecraft.getInstance();
+		if (entity == mc.player) {
+			movement = ModuleManager.get(Velocity.class).knockback(mc.player, movement);
+		}
+		entity.lerpMotion(movement);
+	}
+
+	public static void afterExplosion(ClientboundExplodePacket packet) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			ModuleManager.get(Velocity.class).afterExplosion(mc.player, packet);
+		}
 	}
 }

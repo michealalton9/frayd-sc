@@ -1,9 +1,14 @@
 package com.dev.client.mixin;
 
 import com.dev.client.hook.PacketHooks;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,5 +24,15 @@ public class ClientPacketListenerMixin {
 	@Inject(at = @At("TAIL"), method = "handleSetTime")
 	private void frayd$trackTps(ClientboundSetTimePacket packet, CallbackInfo info) {
 		PacketHooks.afterSetTime(packet);
+	}
+
+	@WrapOperation(method = "handleSetEntityMotion", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"))
+	private void frayd$velocity(Entity entity, Vec3 movement, Operation<Void> original) {
+		PacketHooks.entityMotion(entity, movement);
+	}
+
+	@Inject(at = @At("TAIL"), method = "handleExplosion")
+	private void frayd$explosionVelocity(ClientboundExplodePacket packet, CallbackInfo info) {
+		PacketHooks.afterExplosion(packet);
 	}
 }

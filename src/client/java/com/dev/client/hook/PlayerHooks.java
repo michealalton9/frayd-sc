@@ -4,6 +4,7 @@ import com.dev.client.module.ModuleManager;
 import com.dev.client.module.combat.AimAssist;
 import com.dev.client.module.combat.AttributeSwap;
 import com.dev.client.module.combat.AutoAttack;
+import com.dev.client.module.combat.Velocity;
 import com.dev.client.module.movement.AirPlace;
 import com.dev.client.module.movement.AutoBridger;
 import com.dev.client.module.movement.AutoJump;
@@ -123,5 +124,9 @@ public final class PlayerHooks {
 		} else if (!ModuleManager.get(AutoBridger.class).blocksMouse()) {
 			player.turn(yRot, xRot);
 		}
+	}
+
+	public static boolean pushOutOfBlocks(LocalPlayer player, double x, double z) {
+		return ModuleManager.get(Velocity.class).stopsBlockPush();
 	}
 }

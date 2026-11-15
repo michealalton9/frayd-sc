@@ -67,6 +67,10 @@ final class OverheatArms {
 		mirrored = flip;
 	}
 
+	static boolean isPlaying() {
+		return controller != null && controller.isActive();
+	}
+
 	static void stop() {
 		if (controller != null && controller.isActive()) {
 			controller.stopTriggeredAnimation();

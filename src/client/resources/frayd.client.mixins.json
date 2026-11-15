@@ -21,6 +21,7 @@
 		"LevelMixin",
 		"LevelRendererMixin",
 		"LightTextureMixin",
+		"FishingHookMixin",
 		"FluidStateMixin",
 		"LiquidBlockMixin",
 		"LivingEntityMixin",

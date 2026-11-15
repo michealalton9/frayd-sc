@@ -179,7 +179,8 @@ final class OverheatMotion {
 		return Mth.clamp(elapsed / this.dashRechargeTotal, 0.0F, 1.0F);
 	}
 
-	void tick(Minecraft mc, LocalPlayer p, boolean dashPressed, boolean slidePressed, boolean slideHeld) {
+	void tick(Minecraft mc, LocalPlayer p, boolean dashPressed, boolean slidePressed, boolean slideHeld, boolean canDash, boolean canSlide,
+			boolean canWallRun) {
 		if (this.dashRecharge > 0) {
 			this.dashRecharge--;
 			if (this.dashRecharge == 0) {
@@ -227,6 +228,18 @@ final class OverheatMotion {
 			return;
 		}
 
+		if (!canSlide) {
+			endSlide(p);
+			this.slideTicks = 0;
+			this.slideQueued = 0;
+		}
+		if (!canDash) {
+			this.dashTicks = 0;
+		}
+		if (!canWallRun && this.wallRunning) {
+			endWall(p, false, 0);
+		}
+
 		boolean grounded = p.onGround();
 		boolean slideGround = grounded || nearGround(p, SLIDE_GROUND_BUFFER);
 		boolean wasGrounded = this.prevGrounded;
@@ -263,9 +276,11 @@ final class OverheatMotion {
 			this.groundTicks = 0;
 		}
 
-		handleSlideInput(p, slidePressed, slideGround);
+		if (canSlide) {
+			handleSlideInput(p, slidePressed, slideGround);
+		}
 
-		if (dashPressed) {
+		if (dashPressed && canDash) {
 			startDash(p);
 		}
 
@@ -294,7 +309,7 @@ final class OverheatMotion {
 		}
 
 		this.wallJumpedThisTick = false;
-		boolean wallRunningNow = handleWall(p, wish, jumpPressed, sneaking, grounded, horizSpeed);
+		boolean wallRunningNow = canWallRun && handleWall(p, wish, jumpPressed, sneaking, grounded, horizSpeed);
 
 		if (!wallRunningNow) {
 			if (grounded) {
@@ -335,7 +350,7 @@ final class OverheatMotion {
 			this.airTicks = 0;
 		}
 
-		this.fx.setWallAnim(wallRunningNow || wallAnimNearby(p, wish, grounded, sneaking, horizSpeed));
+		this.fx.setWallAnim(wallRunningNow || canWallRun && wallAnimNearby(p, wish, grounded, sneaking, horizSpeed));
 		this.fx.updateWallAnchor(p, this.wallRunning);
 		updateTilt(p, wallRunningNow);
 		clampHorizontal(p);

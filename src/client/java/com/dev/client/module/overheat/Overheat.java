@@ -5,6 +5,7 @@ import com.dev.client.module.Module;
 import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.HeaderSetting;
 import com.dev.client.setting.KeybindSetting;
+import com.dev.client.setting.NumberSetting;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
@@ -28,6 +29,11 @@ public class Overheat extends Module {
 	private final BooleanSetting animations = register(new BooleanSetting("Animations", false));
 	private final BooleanSetting cameraEffects = register(new BooleanSetting("Camera Effects", true));
 	private final BooleanSetting sounds = register(new BooleanSetting("Sounds", true));
+	private final NumberSetting generalSpeed = register(new NumberSetting("General Speed", 1, 0.1, 3, 0.05, "x"));
+	private final HeaderSetting movesHeader = register(new HeaderSetting("Moves"));
+	private final BooleanSetting sliding = register(new BooleanSetting("Sliding", true));
+	private final BooleanSetting wallRunning = register(new BooleanSetting("Wall Running", true));
+	private final BooleanSetting dashing = register(new BooleanSetting("Dashing", true));
 	private final HeaderSetting keysHeader = register(new HeaderSetting("Keys"));
 	private final KeybindSetting dashKey = register(new KeybindSetting("Dash", GLFW.GLFW_KEY_R));
 	private final KeybindSetting slideKey = register(new KeybindSetting("Slide", GLFW.GLFW_KEY_LEFT_CONTROL));
@@ -46,6 +52,9 @@ public class Overheat extends Module {
 	public Overheat() {
 		super("OVERHEAT", Category.CLIENT, "OVERHEAT-style parkour: dash, air jump, wall run, slide and bhop, with the HUD, sounds and camera effects.");
 		this.animations.activeWhen(() -> ANIMATION_LIBRARY);
+		this.dashKey.activeWhen(this.dashing::get);
+		this.slideKey.activeWhen(this.sliding::get);
+		this.diver.activeWhen(this.dashing::get);
 	}
 
 	@Override
@@ -102,7 +111,7 @@ public class Overheat extends Module {
 			return;
 		}
 		boolean slideHeld = this.slideKey.isBound() && InputConstants.isKeyDown(mc.getWindow(), this.slideKey.get());
-		this.motion.tick(mc, player, this.dashPressed, this.slidePressed, slideHeld);
+		this.motion.tick(mc, player, this.dashPressed, this.slidePressed, slideHeld, this.dashing.get(), this.sliding.get(), this.wallRunning.get());
 		this.dashPressed = false;
 		this.slidePressed = false;
 	}
@@ -121,6 +130,14 @@ public class Overheat extends Module {
 		float cos = Mth.cos(yaw);
 		entity.setDeltaMovement(entity.getDeltaMovement().add(scaled.x * cos - scaled.z * sin, scaled.y, scaled.z * cos + scaled.x * sin));
 		return true;
+	}
+
+	public Vec3 scaleMovement(Entity entity, Vec3 movement) {
+		double factor = this.generalSpeed.get();
+		if (!isEnabled() || factor == 1.0 || entity != Minecraft.getInstance().player) {
+			return movement;
+		}
+		return new Vec3(movement.x * factor, movement.y, movement.z * factor);
 	}
 
 	public boolean isSliding() {
@@ -181,7 +198,7 @@ public class Overheat extends Module {
 		if (this.dashLines.get()) {
 			DashHud.renderLines(graphics, this.fx, fade);
 		}
-		if (this.diver.get()) {
+		if (this.diver.get() && this.dashing.get()) {
 			DashHud.renderDiver(graphics, this.fx, this.motion, fade);
 		}
 		if (this.speedMeter.get()) {
@@ -195,6 +212,10 @@ public class Overheat extends Module {
 
 	boolean showsArms() {
 		return this.animations.get();
+	}
+
+	boolean armsPlaying() {
+		return ANIMATION_LIBRARY && isEnabled() && showsArms() && OverheatArms.isPlaying();
 	}
 
 	float viewRoll() {
