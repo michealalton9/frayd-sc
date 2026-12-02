@@ -13,6 +13,7 @@ import com.dev.client.text.FraydFont;
 import java.util.List;
 
 public final class HudSettings {
+	private static final int OLD_FRAYD_ENABLED = 0xFFFFFFFF;
 	public static final NumberSetting CLIENT_UI_SCALE = new NumberSetting("Client Ui Scale", 0.85, 0.5, 2.0, 0.05, "x");
 	public static final NumberSetting BACKGROUND_TRANSPARENCY = new NumberSetting("Background Transparency", 0.5, 0.0, 1.0, 0.05, "");
 	public static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Custom Font", true);
@@ -102,6 +103,7 @@ public final class HudSettings {
 	}
 
 	public static void followLook() {
+		follow(ENABLED_COLOR, OLD_FRAYD_ENABLED, lookStyle().enabled(THEME.get()));
 		for (UiStyle style : UiStyle.values()) {
 			if (style == UiStyle.JIMMY) {
 				continue;

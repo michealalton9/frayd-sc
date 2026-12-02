@@ -4,6 +4,7 @@ import com.dev.Frayd;
 import com.dev.client.config.FraydConfig;
 import com.dev.client.config.Presets;
 import com.dev.client.gui.ClickGuiScreen;
+import com.dev.client.gui.WorldUi;
 import com.dev.client.gui.component.ExordiumNotice;
 import com.dev.client.hook.InputHooks;
 import com.dev.client.hud.HudManager;
@@ -26,10 +27,12 @@ import com.dev.client.module.render.BlockSelection;
 import com.dev.client.module.render.EntityEsp;
 import com.dev.client.module.render.EyeFinder;
 import com.dev.client.module.render.Freecam;
+import com.dev.client.module.render.HitChams;
 import com.dev.client.module.render.HitRange;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.ItemLocator;
 import com.dev.client.module.render.LightOverlay;
+import com.dev.client.module.render.KillEffects;
 import com.dev.client.module.render.LogOutEsp;
 import com.dev.client.module.render.NoRender;
 import com.dev.client.module.render.PlayerEsp;
@@ -113,6 +116,9 @@ public class FraydClient implements ClientModInitializer {
 			ModuleManager.get(LogOutEsp.class).render(mc);
 			ModuleManager.get(BlockSelection.class).render(mc);
 			ModuleManager.get(AirPlace.class).render(mc);
+			ModuleManager.get(KillEffects.class).render(mc);
+			ModuleManager.get(HitChams.class).render(mc);
+			WorldUi.renderWorld(mc);
 		});
 		WorldRenderEvents.END_MAIN.register(context -> {
 			if (!running) {
@@ -141,8 +147,12 @@ public class FraydClient implements ClientModInitializer {
 			ModuleManager.get(AutoBridger.class).setEnabled(false);
 			ModuleManager.get(XrayBrute.class).onJoin(client);
 			ModuleManager.get(LogOutEsp.class).reset();
+			ModuleManager.get(KillEffects.class).reset();
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ModuleManager.get(LogOutEsp.class).reset());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ModuleManager.get(LogOutEsp.class).reset();
+			ModuleManager.get(KillEffects.class).reset();
+		});
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (running) {
 				ModuleManager.get(LogOutEsp.class).onLoad(entity);
@@ -176,9 +186,14 @@ public class FraydClient implements ClientModInitializer {
 				menu = true;
 			}
 			if (menu && client.screen == null) {
-				ExordiumNotice.menuOpened();
-				client.setScreen(new ClickGuiScreen());
+				if (WorldUi.enabled()) {
+					WorldUi.toggle(client);
+				} else {
+					ExordiumNotice.menuOpened();
+					client.setScreen(new ClickGuiScreen());
+				}
 			}
+			WorldUi.tick(client);
 			ModuleManager.get(Parkour.class).tick(client);
 			ModuleManager.get(BlockEsp.class).tick(client);
 			XrayFilter.sync(client);
@@ -186,6 +201,7 @@ public class FraydClient implements ClientModInitializer {
 			ModuleManager.get(LightOverlay.class).tick(client);
 			ModuleManager.get(Freecam.class).tick(client);
 			ModuleManager.get(Overheat.class).tick(client);
+			ModuleManager.get(KillEffects.class).tick(client);
 		});
 	}
 }

@@ -12,11 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LocalPlayer.class)
 public class LocalPlayerMixin {
-	@Inject(method = "aiStep", at = @At("HEAD"))
-	private void frayd$sprintPause(CallbackInfo info) {
-		PlayerHooks.beforeAiStep((LocalPlayer) (Object) this);
-	}
-
 	@WrapOperation(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Input;sprint()Z"))
 	private boolean frayd$autoSprint(Input input, Operation<Boolean> original) {
 		return PlayerHooks.sprintKey(input);

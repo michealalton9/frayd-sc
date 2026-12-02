@@ -4,6 +4,7 @@ import com.dev.Frayd;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.movement.AutoBridger;
+import com.dev.client.module.other.NoHack;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.setting.KeybindSetting;
 import com.dev.client.setting.Setting;
@@ -29,7 +30,7 @@ public final class Presets {
 	public static final int MAX_NAME_LENGTH = 24;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final String EXTENSION = ".cfg";
-	private static final List<Class<? extends Module>> SESSION_ONLY = List.of(AutoBridger.class, Freecam.class);
+	private static final List<Class<? extends Module>> SESSION_ONLY = List.of(AutoBridger.class, Freecam.class, NoHack.class);
 	private static final List<Preset> PRESETS = new ArrayList<>();
 	private static final Comparator<Preset> ORDER = Comparator.comparing(preset -> preset.name, String.CASE_INSENSITIVE_ORDER);
 	private static final long STATUS_CHECK_MILLIS = 500;

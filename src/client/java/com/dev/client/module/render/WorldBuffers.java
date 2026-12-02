@@ -13,9 +13,11 @@ import java.util.SequencedMap;
 public final class WorldBuffers {
 	private static final PoseStack.Pose IDENTITY = new PoseStack().last();
 	private static final RenderType[] ORDER = {
-			WorldRenderTypes.TEXTURED_BLOCKS, WorldRenderTypes.QUADS, WorldRenderTypes.BEAM, WorldRenderTypes.LINES, WorldRenderTypes.BEAM_GLOW,
+			WorldRenderTypes.TEXTURED_BLOCKS, WorldRenderTypes.QUADS, WorldRenderTypes.BEAM, WorldRenderTypes.CHAMS_DEPTH, WorldRenderTypes.LINES,
+			WorldRenderTypes.BEAM_GLOW,
+			WorldRenderTypes.RAY_HAZE, WorldRenderTypes.RAY_CORE, WorldRenderTypes.RAY_GLOW, WorldRenderTypes.WORLD_UI,
 			WorldRenderTypes.BLOCK_QUADS, WorldRenderTypes.BLOCK_LINES, WorldRenderTypes.ENTITY_QUADS, WorldRenderTypes.ENTITY_LINES,
-			WorldRenderTypes.QUADS_SEE_THROUGH, WorldRenderTypes.LINES_SEE_THROUGH
+			WorldRenderTypes.CHAMS, WorldRenderTypes.QUADS_SEE_THROUGH, WorldRenderTypes.LINES_SEE_THROUGH
 	};
 
 	private static ByteBufferBuilder shared;

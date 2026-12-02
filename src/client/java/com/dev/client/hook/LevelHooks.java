@@ -5,6 +5,8 @@ import com.dev.client.module.overheat.ArmsPass;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.BlockEsp;
 import com.dev.client.module.render.BlockSelection;
+import com.dev.client.module.render.HitChams;
+import com.dev.client.module.render.KillEffects;
 import com.dev.client.module.render.NoRender;
 import com.dev.client.module.render.ScreenProjection;
 import com.dev.client.module.render.TimeChanger;
@@ -60,6 +62,9 @@ public final class LevelHooks {
 	}
 
 	public static void beforeSubmitEntities(PoseStack poseStack, LevelRenderState levelState, SubmitNodeCollector collector) {
-		ArmsPass.takeFromWorld(Minecraft.getInstance(), ModuleManager.get(Overheat.class), levelState);
+		Minecraft mc = Minecraft.getInstance();
+		ArmsPass.takeFromWorld(mc, ModuleManager.get(Overheat.class), levelState);
+		ModuleManager.get(HitChams.class).capture(mc, levelState);
+		ModuleManager.get(KillEffects.class).beforeEntities(mc, poseStack, levelState, collector);
 	}
 }

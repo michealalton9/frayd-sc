@@ -4,16 +4,13 @@ import com.dev.Frayd;
 import com.dev.client.FraydClient;
 import com.dev.client.config.FraydConfig;
 import com.dev.client.config.FraydPaths;
+import com.dev.client.gui.WorldUi;
 import com.dev.client.hook.Access;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.other.NoHack;
 import com.dev.inject.InjectErrors;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
-
 import java.lang.instrument.Instrumentation;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -21,6 +18,10 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public final class Injected {
 	public static final String STATE_PROPERTY = "frayd.injected";
@@ -100,7 +101,9 @@ public final class Injected {
 		if (mc.screen != null && mc.screen.getClass().getName().startsWith("com.dev.")) {
 			mc.setScreen(null);
 		}
+		WorldUi.close();
 		FraydConfig.save();
+		NoHack.forget();
 		for (Module module : ModuleManager.all()) {
 			module.setEnabled(false);
 		}

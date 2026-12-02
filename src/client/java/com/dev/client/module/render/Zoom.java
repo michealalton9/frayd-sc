@@ -2,6 +2,7 @@ package com.dev.client.module.render;
 
 import com.dev.client.module.Category;
 import com.dev.client.module.Module;
+import com.dev.client.module.other.NoHack;
 import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.KeybindSetting;
@@ -48,7 +49,7 @@ public class Zoom extends Module {
 	}
 
 	public float fov(float original) {
-		if (holdsKey()) {
+		if (holdsKey() && !NoHack.isActive()) {
 			Minecraft mc = Minecraft.getInstance();
 			boolean held = mc.screen == null && InputConstants.isKeyDown(mc.getWindow(), getKeybind().get());
 			if (held != isSwitchedOn()) {

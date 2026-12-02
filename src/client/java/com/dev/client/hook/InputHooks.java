@@ -1,6 +1,7 @@
 package com.dev.client.hook;
 
 import com.dev.client.FraydClient;
+import com.dev.client.gui.WorldUi;
 import com.dev.client.inject.Injected;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.movement.AutoBridger;
@@ -10,7 +11,9 @@ import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.Freecam;
 import com.dev.client.module.render.Zoom;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
@@ -22,20 +25,36 @@ public final class InputHooks {
 	private InputHooks() {
 	}
 
-	public static void keyPress(long window, int action, KeyEvent event) {
+	public static boolean keyPress(long window, int action, KeyEvent event) {
+		Minecraft mc = Minecraft.getInstance();
+		if (WorldUi.keyPress(mc, window, action, event)) {
+			return true;
+		}
 		if (action != GLFW.GLFW_PRESS) {
-			return;
+			return false;
 		}
 		ModuleManager.onKeyPressed(event.key());
 		ModuleManager.get(Overheat.class).onKeyPressed(event.key());
-		Minecraft mc = Minecraft.getInstance();
 		if (Injected.isActive() && FraydClient.isMenuKey(event) && mc.screen == null && window == mc.getWindow().handle()) {
 			menuRequested = true;
 		}
+		return false;
+	}
+
+	public static boolean charTyped(long window, CharacterEvent event) {
+		return WorldUi.charTyped(Minecraft.getInstance(), window, event);
+	}
+
+	public static boolean mouseButton(long window, MouseButtonInfo info, int action) {
+		return WorldUi.mouseButton(Minecraft.getInstance(), window, info, action);
 	}
 
 	public static boolean scroll(long window, double xOffset, double yOffset) {
-		return window == Minecraft.getInstance().getWindow().handle() && ModuleManager.get(Zoom.class).scroll(yOffset);
+		Minecraft mc = Minecraft.getInstance();
+		if (WorldUi.scroll(mc, window, xOffset, yOffset)) {
+			return true;
+		}
+		return window == mc.getWindow().handle() && ModuleManager.get(Zoom.class).scroll(yOffset);
 	}
 
 	public static boolean takeMenuRequest() {

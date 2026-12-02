@@ -1,5 +1,6 @@
 package com.dev.client.hook;
 
+import com.dev.client.gui.WorldUi;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.combat.AimAssist;
 import com.dev.client.module.combat.AttributeSwap;
@@ -45,11 +46,8 @@ public final class PlayerHooks {
 	}
 
 	public static RenderTarget mainRenderTarget() {
-		return OverlayRenderer.redirectTarget();
-	}
-
-	public static void beforeAiStep(LocalPlayer player) {
-		ModuleManager.get(Sprint.class).beforeMovement(player);
+		RenderTarget worldUi = WorldUi.redirectTarget();
+		return worldUi != null ? worldUi : OverlayRenderer.redirectTarget();
 	}
 
 	public static boolean sprintKey(Input input) {
@@ -79,10 +77,6 @@ public final class PlayerHooks {
 		if (player == Minecraft.getInstance().player) {
 			ModuleManager.get(AutoJump.class).onAttack((LocalPlayer) player, target);
 		}
-	}
-
-	public static void afterAttack() {
-		ModuleManager.get(Sprint.class).onAttack();
 	}
 
 	public static double entityRange(double original, Player player) {

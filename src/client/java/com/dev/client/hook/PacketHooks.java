@@ -6,6 +6,8 @@ import com.dev.client.module.combat.Velocity;
 import com.dev.client.module.movement.Flight;
 import com.dev.client.module.other.AntiHunger;
 import com.dev.client.module.other.NoFall;
+import com.dev.client.module.render.HitChams;
+import com.dev.client.module.render.KillEffects;
 import com.dev.client.module.render.LogOutEsp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
@@ -30,6 +32,8 @@ public final class PacketHooks {
 
 	public static void afterDamageEvent(ClientboundDamageEventPacket packet) {
 		ModuleManager.get(LogOutEsp.class).onDamage(packet);
+		ModuleManager.get(KillEffects.class).onDamage(packet);
+		ModuleManager.get(HitChams.class).onDamage(packet);
 	}
 
 	public static void afterSetTime(ClientboundSetTimePacket packet) {

@@ -10,6 +10,7 @@ import com.dev.client.hook.InputHooks;
 import com.dev.client.hook.ItemHooks;
 import com.dev.client.hook.LevelHooks;
 import com.dev.client.hook.LightHooks;
+import com.dev.client.hook.ModelHooks;
 import com.dev.client.hook.OverlayHooks;
 import com.dev.client.hook.PacketHooks;
 import com.dev.client.hook.PlayerHooks;
@@ -18,6 +19,7 @@ import com.dev.client.hook.XrayHooks;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import java.nio.ByteBuffer;
@@ -35,33 +37,43 @@ import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.EndFlashState;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.MobEffectFogEnvironment;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -177,6 +189,12 @@ final class Patches {
 						.head().cancel(GameRendererHooks.class, "hideHand"),
 				Patch.method(LevelRenderer.class, "submitEntities", void.class, PoseStack.class, LevelRenderState.class, SubmitNodeCollector.class)
 						.head().run(LevelHooks.class, "beforeSubmitEntities"),
+				Patch.method(ModelFeatureRenderer.class, "renderModel", void.class, SubmitNodeStorage.ModelSubmit.class, RenderType.class,
+								VertexConsumer.class, OutlineBufferSource.class, MultiBufferSource.BufferSource.class)
+						.afterCall(Model.class, "setupAnim", void.class, Object.class).run(ModelHooks.class, "afterModelSetup"),
+				Patch.method(LivingEntityRenderer.class, "submit", void.class, LivingEntityRenderState.class, PoseStack.class,
+								SubmitNodeCollector.class, CameraRenderState.class)
+						.afterCall(EntityModel.class, "setupAnim", void.class, Object.class).self().run(ModelHooks.class, "afterLayerSetup"),
 				Patch.method(GameRenderer.class, "render", void.class, DeltaTracker.class, boolean.class)
 						.head().run(GameRendererHooks.class, "startFrame"),
 				Patch.method(GameRenderer.class, "render", void.class, DeltaTracker.class, boolean.class)
@@ -211,7 +229,11 @@ final class Patches {
 						.run(ItemHooks.class, "afterLayerTransform"),
 
 				Patch.method(KeyboardHandler.class, "keyPress", void.class, long.class, int.class, KeyEvent.class)
-						.head().run(InputHooks.class, "keyPress"),
+						.head().cancel(InputHooks.class, "keyPress"),
+				Patch.method(KeyboardHandler.class, "charTyped", void.class, long.class, CharacterEvent.class)
+						.head().cancel(InputHooks.class, "charTyped"),
+				Patch.method(MouseHandler.class, "onButton", void.class, long.class, MouseButtonInfo.class, int.class)
+						.head().cancel(InputHooks.class, "mouseButton"),
 				Patch.method(KeyboardInput.class, "tick", void.class)
 						.tail().self().run(InputHooks.class, "afterInputTick"),
 
@@ -244,8 +266,6 @@ final class Patches {
 						.wrap(OptionInstance.class, "get", Object.class).with(LightHooks.class, "optionValue"),
 
 				Patch.method(LocalPlayer.class, "aiStep", void.class)
-						.head().self().run(PlayerHooks.class, "beforeAiStep"),
-				Patch.method(LocalPlayer.class, "aiStep", void.class)
 						.wrap(Input.class, "sprint", boolean.class).with(PlayerHooks.class, "sprintKey"),
 				Patch.method(Minecraft.class, "handleKeybinds", void.class)
 						.wrap(Minecraft.class, "startAttack", boolean.class).with(PlayerHooks.class, "startAttack"),
@@ -265,8 +285,6 @@ final class Patches {
 						.wrap(LocalPlayer.class, "turn", void.class, double.class, double.class).with(PlayerHooks.class, "turn"),
 				Patch.method(MultiPlayerGameMode.class, "attack", void.class, Player.class, Entity.class)
 						.head().run(PlayerHooks.class, "beforeAttack"),
-				Patch.method(MultiPlayerGameMode.class, "attack", void.class, Player.class, Entity.class)
-						.tail().run(PlayerHooks.class, "afterAttack"),
 				Patch.method(Player.class, "entityInteractionRange", double.class)
 						.returns().self().modify(PlayerHooks.class, "entityRange"),
 				Patch.method(Player.class, "blockInteractionRange", double.class)

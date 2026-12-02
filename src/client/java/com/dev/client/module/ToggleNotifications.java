@@ -3,6 +3,7 @@ package com.dev.client.module;
 import com.dev.client.hook.Access;
 import com.dev.client.hud.HudSettings;
 import com.dev.client.hud.NotificationMode;
+import com.dev.client.module.other.NoHack;
 import com.dev.client.overlay.OverlayRenderer;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.GuiMessage;
@@ -37,7 +38,7 @@ public final class ToggleNotifications {
 	public static void send(Module module) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null) {
+		if (player == null || NoHack.isActive()) {
 			return;
 		}
 		switch (HudSettings.NOTIFICATIONS.get()) {

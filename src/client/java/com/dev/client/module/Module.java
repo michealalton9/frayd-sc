@@ -1,5 +1,6 @@
 package com.dev.client.module;
 
+import com.dev.client.module.other.NoHack;
 import com.dev.client.setting.KeybindSetting;
 import com.dev.client.setting.Setting;
 
@@ -30,12 +31,15 @@ public abstract class Module {
 	}
 
 	public void toggle() {
+		if (NoHack.blocks(this)) {
+			return;
+		}
 		setEnabled(!this.enabled);
 		ToggleNotifications.send(this);
 	}
 
 	public void setEnabled(boolean enabled) {
-		if (this.enabled == enabled) {
+		if (NoHack.defers(this, enabled) || this.enabled == enabled) {
 			return;
 		}
 		this.enabled = enabled;
@@ -81,7 +85,7 @@ public abstract class Module {
 	}
 
 	public boolean isSwitchedOn() {
-		return this.enabled;
+		return this.enabled || NoHack.isPending(this);
 	}
 
 	public List<Setting<?>> getSettings() {

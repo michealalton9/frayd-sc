@@ -4,6 +4,7 @@ import com.dev.client.hook.Access;
 import com.dev.client.module.Category;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.movement.AutoJump;
 import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.NumberSetting;
@@ -142,7 +143,7 @@ public class AutoAttack extends Module {
 			}
 		}
 		if (cooldownAllows(player)) {
-			if (this.critsOnly.get()) {
+			if (this.critsOnly.get() || critChain()) {
 				dropSprint(player);
 			}
 			if (!ModuleManager.get(AttributeSwap.class).onAutoAttackHit(mc)) {
@@ -155,6 +156,15 @@ public class AutoAttack extends Module {
 	private boolean cooldownAllows(LocalPlayer player) {
 		if (player.getMainHandItem().is(Items.MACE) && MaceItem.canSmashAttack(player)) {
 			return true;
+		}
+		if (critChain() && this.delay.get() == Delay.ITEM_DELAY) {
+			if (canCrit(player)) {
+				this.strWait = -1;
+				return true;
+			}
+			if (!player.onGround() || ModuleManager.get(AutoJump.class).jumpsNext() || this.critsOnly.get()) {
+				return false;
+			}
 		}
 		if (this.critsOnly.get() && !canCrit(player)) {
 			return false;
@@ -176,6 +186,10 @@ public class AutoAttack extends Module {
 			this.rechargedTick = player.tickCount;
 		}
 		return player.tickCount - this.rechargedTick >= this.strWait;
+	}
+
+	private static boolean critChain() {
+		return ModuleManager.get(AutoJump.class).wantsCrits();
 	}
 
 	private boolean clickDue() {
@@ -322,7 +336,7 @@ public class AutoAttack extends Module {
 	}
 
 	public enum ShieldMode {
-		IGNORE("Ignore"),
+		IGNORE("Wait"),
 		BREAK("Break"),
 		NONE("None");
 

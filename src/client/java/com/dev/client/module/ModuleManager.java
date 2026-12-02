@@ -18,6 +18,10 @@ import com.dev.client.module.render.LogOutEsp;
 import com.dev.client.module.render.FreeLook;
 import com.dev.client.module.render.LightOverlay;
 import com.dev.client.module.render.BaseFinder;
+import com.dev.client.module.render.Cosmetics;
+import com.dev.client.module.render.HitChams;
+import com.dev.client.module.render.KillEffects;
+import com.dev.client.module.render.WorldClientUi;
 import com.dev.client.module.combat.AttributeSwap;
 import com.dev.client.module.combat.AutoAttack;
 import com.dev.client.module.combat.AutoTotem;
@@ -28,8 +32,10 @@ import com.dev.client.module.movement.GuiMove;
 import com.dev.client.module.movement.Parkour;
 import com.dev.client.module.movement.SafeWalk;
 import com.dev.client.module.movement.Sprint;
+import com.dev.client.module.movement.WTap;
 import com.dev.client.module.other.AntiHunger;
 import com.dev.client.module.other.NoFall;
+import com.dev.client.module.other.NoHack;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.other.Reach;
 import com.dev.client.module.movement.Step;
@@ -65,6 +71,7 @@ import java.util.Set;
 
 public final class ModuleManager {
 	private static final List<Module> MODULES = List.of(
+			new NoHack(),
 			new AimAssist(),
 			new AttributeSwap(),
 			new AutoAttack(),
@@ -78,6 +85,7 @@ public final class ModuleManager {
 			new Velocity(),
 
 			new Sprint(),
+			new WTap(),
 			new Step(),
 			new AutoBridger(),
 			new SafeWalk(),
@@ -118,7 +126,11 @@ public final class ModuleManager {
 			new LogOutEsp(),
 			new FreeLook(),
 			new LightOverlay(),
-			new BaseFinder()
+			new BaseFinder(),
+			new Cosmetics(),
+			new HitChams(),
+			new WorldClientUi(),
+			new KillEffects()
 	);
 
 	private static final Set<Class<? extends Module>> UNSAFE = Set.of(NoFall.class, Reach.class, AntiHunger.class, Hitboxes.class,

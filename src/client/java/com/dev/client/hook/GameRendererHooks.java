@@ -1,5 +1,6 @@
 package com.dev.client.hook;
 
+import com.dev.client.gui.WorldUi;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.overheat.ArmsPass;
 import com.dev.client.module.overheat.Overheat;
@@ -47,11 +48,13 @@ public final class GameRendererHooks {
 
 	public static void beginGui() {
 		OverlayRenderer.beginGui(Minecraft.getInstance());
+		WorldUi.beginGui(Minecraft.getInstance());
 	}
 
 	public static void renderGui(GuiRenderer renderer, GpuBufferSlice fog) {
 		renderer.render(fog);
 		OverlayRenderer.endFrame(Minecraft.getInstance(), fog);
+		WorldUi.endFrame(Minecraft.getInstance(), fog);
 	}
 
 	public static void beforeItemInHand(float partialTick, boolean sleeping, Matrix4f view) {

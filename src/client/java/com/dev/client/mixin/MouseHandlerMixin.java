@@ -5,6 +5,7 @@ import com.dev.client.hook.PlayerHooks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,6 +17,13 @@ public class MouseHandlerMixin {
 	@Inject(at = @At("HEAD"), method = "turnPlayer")
 	private void frayd$applyAimAssist(double movementTime, CallbackInfo info) {
 		PlayerHooks.beforeTurnPlayer((MouseHandler) (Object) this, movementTime);
+	}
+
+	@Inject(at = @At("HEAD"), method = "onButton", cancellable = true)
+	private void frayd$worldUiClick(long window, MouseButtonInfo button, int action, CallbackInfo info) {
+		if (InputHooks.mouseButton(window, button, action)) {
+			info.cancel();
+		}
 	}
 
 	@Inject(at = @At("HEAD"), method = "onScroll", cancellable = true)

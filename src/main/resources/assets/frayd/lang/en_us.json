@@ -12,5 +12,9 @@
 	"subtitles.frayd.overheat.slide_sliding": "Sliding",
 	"subtitles.frayd.overheat.slide_end": "Slide ends",
 	"subtitles.frayd.overheat.ability_gain": "Ability gained",
-	"subtitles.frayd.overheat.ability_remove": "Ability lost"
+	"subtitles.frayd.overheat.ability_remove": "Ability lost",
+	"subtitles.frayd.kill_effect.golden_kill": "Turned to gold",
+	"subtitles.frayd.kill_effect.golden_filling": "Gold spreads",
+	"subtitles.frayd.kill_effect.piano_impact": "Piano crashes",
+	"subtitles.frayd.kill_effect.beam": "Beam strikes"
 }

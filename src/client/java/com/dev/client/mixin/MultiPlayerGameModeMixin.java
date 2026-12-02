@@ -15,9 +15,4 @@ public class MultiPlayerGameModeMixin {
 	private void frayd$beforeAttack(Player player, Entity target, CallbackInfo info) {
 		PlayerHooks.beforeAttack(player, target);
 	}
-
-	@Inject(method = "attack", at = @At("TAIL"))
-	private void frayd$onAttack(Player player, Entity target, CallbackInfo info) {
-		PlayerHooks.afterAttack();
-	}
 }

@@ -2,6 +2,7 @@ package com.dev.client.gui.component;
 
 import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
+import com.dev.client.gui.WorldUi;
 import com.dev.client.setting.NumberSetting;
 import com.dev.client.text.TextRenderer;
 import com.mojang.blaze3d.platform.Window;
@@ -76,8 +77,8 @@ public class NumberElement extends SettingElement {
 	private static double preciseMouseX(GuiGraphics graphics) {
 		Minecraft mc = Minecraft.getInstance();
 		Window window = mc.getWindow();
-		float guiX = (float) mc.mouseHandler.getScaledXPos(window);
-		float guiY = (float) mc.mouseHandler.getScaledYPos(window);
+		float guiX = (float) (WorldUi.isDrawing() ? WorldUi.pointerX() : mc.mouseHandler.getScaledXPos(window));
+		float guiY = (float) (WorldUi.isDrawing() ? WorldUi.pointerY() : mc.mouseHandler.getScaledYPos(window));
 		return new Matrix3x2f(graphics.pose()).invert().transformPosition(guiX, guiY, new Vector2f()).x;
 	}
 }

@@ -12,6 +12,7 @@ import com.dev.client.hud.component.SpeedHud;
 import com.dev.client.hud.component.TpsHud;
 import com.dev.client.module.ToggleNotifications;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.other.NoHack;
 import com.dev.client.module.render.EntityEsp;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.Nametags;
@@ -49,7 +50,7 @@ public final class HudManager {
 	public static void register() {
 		HudElementRegistry.addLast(Frayd.id("hud"), (graphics, deltaTracker) -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (!FraydClient.isRunning() || mc.player == null) {
+			if (!FraydClient.isRunning() || mc.player == null || NoHack.isActive()) {
 				return;
 			}
 			GuiGraphics target = OverlayRenderer.gui(graphics);

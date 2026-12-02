@@ -1,6 +1,7 @@
 package com.dev.client.overlay;
 
 import com.dev.Frayd;
+import com.dev.client.gui.WorldUi;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.render.StreamBypass;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -16,14 +17,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
+import java.util.List;
+import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
-
-import java.util.List;
-import java.util.OptionalInt;
 
 public final class OverlayRenderer {
 	private static final RenderPipeline BGRA = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
@@ -60,7 +60,7 @@ public final class OverlayRenderer {
 	}
 
 	public static GuiGraphics gui(GuiGraphics vanilla) {
-		return graphics != null ? graphics : vanilla;
+		return graphics != null && !WorldUi.isDrawing() ? graphics : vanilla;
 	}
 
 	public static void startFrame() {

@@ -76,5 +76,29 @@
 		"sounds": [
 			"frayd:overheat/ability_remove"
 		]
+	},
+	"kill_effect.golden_kill": {
+		"subtitle": "subtitles.frayd.kill_effect.golden_kill",
+		"sounds": [
+			"frayd:kill_effect/golden_kill"
+		]
+	},
+	"kill_effect.golden_filling": {
+		"subtitle": "subtitles.frayd.kill_effect.golden_filling",
+		"sounds": [
+			"frayd:kill_effect/golden_filling"
+		]
+	},
+	"kill_effect.piano_impact": {
+		"subtitle": "subtitles.frayd.kill_effect.piano_impact",
+		"sounds": [
+			"frayd:kill_effect/piano_impact"
+		]
+	},
+	"kill_effect.beam": {
+		"subtitle": "subtitles.frayd.kill_effect.beam",
+		"sounds": [
+			"frayd:kill_effect/beam"
+		]
 	}
 }

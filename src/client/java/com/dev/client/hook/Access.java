@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.invoke.MethodHandle;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.GuiMessage;
@@ -16,10 +17,14 @@ import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
@@ -74,6 +79,13 @@ public final class Access {
 	private static final MethodHandle FILL_NOISE = Names.method(NoiseBasedChunkGenerator.class, "doFill", ChunkAccess.class,
 			Blender.class, StructureManager.class, RandomState.class, ChunkAccess.class, int.class, int.class);
 	private static final MethodHandle FEATURES_PER_STEP = Names.getter(ChunkGenerator.class, "featuresPerStep");
+	private static final MethodHandle RENDER_TYPE_SETUP = Names.getter(RenderType.class, "state");
+	private static final MethodHandle SETUP_TEXTURES = Names.getter(RenderSetup.class, "textures");
+	private static MethodHandle bindingLocation;
+	private static final MethodHandle SETUP_ROTATIONS = Names.method(LivingEntityRenderer.class, "setupRotations", void.class,
+			LivingEntityRenderState.class, PoseStack.class, float.class, float.class);
+	private static final MethodHandle RENDERER_SCALE = Names.method(LivingEntityRenderer.class, "scale", void.class,
+			LivingEntityRenderState.class, PoseStack.class);
 
 	private Access() {
 	}
@@ -290,6 +302,38 @@ public final class Access {
 			ChunkAccess chunk, int minCellY, int cellCountY) {
 		try {
 			return (ChunkAccess) FILL_NOISE.invokeExact(generator, blender, structures, random, chunk, minCellY, cellCountY);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static void setupRotations(LivingEntityRenderer<?, ?, ?> renderer, LivingEntityRenderState state, PoseStack poseStack, float bodyRot, float scale) {
+		try {
+			SETUP_ROTATIONS.invoke(renderer, state, poseStack, bodyRot, scale);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static void rendererScale(LivingEntityRenderer<?, ?, ?> renderer, LivingEntityRenderState state, PoseStack poseStack) {
+		try {
+			RENDERER_SCALE.invoke(renderer, state, poseStack);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static Identifier renderTypeTexture(RenderType type, String sampler) {
+		try {
+			Map<?, ?> textures = (Map<?, ?>) SETUP_TEXTURES.invoke((RenderSetup) RENDER_TYPE_SETUP.invoke(type));
+			Object binding = textures.get(sampler);
+			if (binding == null) {
+				return null;
+			}
+			if (bindingLocation == null) {
+				bindingLocation = Names.getter(binding.getClass(), "location");
+			}
+			return (Identifier) bindingLocation.invoke(binding);
 		} catch (Throwable e) {
 			throw rethrow(e);
 		}
