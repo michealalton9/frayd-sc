@@ -69,7 +69,7 @@ public class EyeFinder extends Module {
 		BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, viewer));
 		return hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
 	}
-
+    // bum player eye finder
 	private static boolean isLookingAt(ClientLevel level, Player viewer, Vec3 eye, Vec3 look, Player target, float partialTick) {
 		AABB box = target.getBoundingBox().move(target.getPosition(partialTick).subtract(target.position())).inflate(LOOK_TOLERANCE);
 		return box.clip(eye, eye.add(look.scale(LOOK_RANGE)))

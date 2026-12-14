@@ -3,6 +3,7 @@ package com.dev.client.module;
 import com.dev.client.module.other.NoHack;
 import com.dev.client.setting.KeybindSetting;
 import com.dev.client.setting.Setting;
+import com.dev.client.text.Lang;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,6 +27,7 @@ public abstract class Module {
 	}
 
 	protected <S extends Setting<?>> S register(S setting) {
+		setting.setOwner(this.name);
 		this.settings.add(setting);
 		return setting;
 	}
@@ -62,6 +64,14 @@ public abstract class Module {
 
 	public String getDescription() {
 		return this.description;
+	}
+
+	public String displayName() {
+		return Lang.get(this.name);
+	}
+
+	public String displayDescription() {
+		return Lang.get(this.description);
 	}
 
 	public Category getCategory() {

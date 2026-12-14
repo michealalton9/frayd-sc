@@ -20,6 +20,8 @@ public final class BruteSeeds {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final String FILE = "brute.json";
 
+	private static int version;
+
 	private BruteSeeds() {
 	}
 
@@ -37,7 +39,12 @@ public final class BruteSeeds {
 		return seed != null && seed.isJsonPrimitive() ? seed.getAsString() : null;
 	}
 
+	public static int version() {
+		return version;
+	}
+
 	public static void put(String server, String seed) {
+		version++;
 		JsonObject seeds = read();
 		seeds.addProperty(server, seed);
 		Path file = FraydPaths.folder().resolve(FILE);

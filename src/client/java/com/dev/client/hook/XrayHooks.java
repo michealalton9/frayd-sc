@@ -36,10 +36,10 @@ public final class XrayHooks {
 	}
 
 	public static Boolean ambientOcclusion() {
-		return XrayFilter.isActive() ? Boolean.FALSE : null;
+		return XrayFilter.isXray() ? Boolean.FALSE : null;
 	}
 
 	public static int light(int original, LevelRenderer.BrightnessGetter getter, BlockAndTintGetter level, BlockState state) {
-		return XrayFilter.isActive() ? LightTexture.FULL_BRIGHT : original;
+		return XrayFilter.isXray() ? LightTexture.FULL_BRIGHT : original;
 	}
 }

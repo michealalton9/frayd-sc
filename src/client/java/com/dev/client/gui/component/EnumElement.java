@@ -27,7 +27,7 @@ public class EnumElement<E extends Enum<E>> extends SettingElement {
 	@Override
 	protected void renderContent(GuiGraphics graphics, TextRenderer text, Palette palette, int x, int y, int width, int mouseX, int mouseY) {
 		drawLabel(graphics, text, palette, x, y, isOver(x, y, width, HEIGHT, mouseX, mouseY));
-		String value = this.setting.get() + (this.open ? " ▴" : " ▾");
+		String value = this.setting.displayOption(this.setting.get().toString()) + (this.open ? " ▴" : " ▾");
 		drawRight(graphics, text, value, x, y, width, palette.accent());
 
 		if (!this.open) {
@@ -44,7 +44,7 @@ public class EnumElement<E extends Enum<E>> extends SettingElement {
 				Draw.fill(graphics, listX, optionY, listX + listWidth, optionY + OPTION_HEIGHT, palette.buttonHover());
 			}
 			int color = selected ? palette.accent() : hovered ? palette.text() : palette.subtext0();
-			text.draw(graphics, option.toString(), listX + 4, textY(text, optionY, OPTION_HEIGHT), color, false);
+			text.draw(graphics, this.setting.displayOption(option.toString()), listX + 4, textY(text, optionY, OPTION_HEIGHT), color, false);
 			optionY += OPTION_HEIGHT;
 		}
 	}

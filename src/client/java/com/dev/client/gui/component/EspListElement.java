@@ -6,6 +6,7 @@ import com.dev.client.gui.ListPickerScreen;
 import com.dev.client.gui.Palette;
 import com.dev.client.gui.Theme;
 import com.dev.client.setting.EspListSetting;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -86,10 +87,10 @@ public class EspListElement<T> extends SettingElement {
 
 		int pillY = y + (ROW - PILL_HEIGHT) / 2;
 		if (controls.removeX() >= 0) {
-			drawPill(graphics, text, palette, REMOVE, controls.removeX(), pillY, pillWidth(text, REMOVE), false, mouseX, mouseY);
+			drawPill(graphics, text, palette, Lang.get(REMOVE), controls.removeX(), pillY, pillWidth(text, Lang.get(REMOVE)), false, mouseX, mouseY);
 		}
 		if (controls.editX() >= 0) {
-			drawPill(graphics, text, palette, EDIT, controls.editX(), pillY, pillWidth(text, EDIT), false, mouseX, mouseY);
+			drawPill(graphics, text, palette, Lang.get(EDIT), controls.editX(), pillY, pillWidth(text, Lang.get(EDIT)), false, mouseX, mouseY);
 		}
 		if (controls.switchX() >= 0) {
 			int boxY = y + (ROW - BOX) / 2;
@@ -110,24 +111,24 @@ public class EspListElement<T> extends SettingElement {
 		int addWidth = pillWidth(text, ADD);
 		if (isOver(right - addWidth, y + (HEIGHT - PILL_HEIGHT) / 2, addWidth, PILL_HEIGHT, mouseX, mouseY)) {
 			Minecraft mc = Minecraft.getInstance();
-			mc.setScreen(new ListPickerScreen<>(this.setting, "Choose " + this.setting.getName(), mc.screen));
+			mc.setScreen(new ListPickerScreen<>(this.setting, Lang.get("Choose") + " " + this.setting.displayName(), mc.screen));
 			return true;
 		}
 		int rowY = y + HEIGHT;
 		if (!this.setting.isWhitelist()) {
 			Controls controls = controls(text, x, rowY, width, null);
-			if (clicked(text, controls.editX(), EDIT, rowY, mouseX, mouseY)) {
-				ClickGuiScreen.openLook(this.setting.getName() + ": " + EVERYTHING_ELSE, this.setting.defaultLook());
+			if (clicked(text, controls.editX(), Lang.get(EDIT), rowY, mouseX, mouseY)) {
+				ClickGuiScreen.openLook(this.setting.displayName() + ": " + Lang.get(EVERYTHING_ELSE), this.setting.defaultLook());
 			}
 			rowY += ROW;
 		}
 		for (Entry<T> entry : entries()) {
 			if (mouseY >= rowY && mouseY < rowY + ROW) {
 				Controls controls = controls(text, x, rowY, width, entry.value());
-				if (clicked(text, controls.removeX(), REMOVE, rowY, mouseX, mouseY)) {
+				if (clicked(text, controls.removeX(), Lang.get(REMOVE), rowY, mouseX, mouseY)) {
 					ClickGuiScreen.closeLook(this.setting.look(entry.value()));
 					this.setting.toggle(entry.value());
-				} else if (clicked(text, controls.editX(), EDIT, rowY, mouseX, mouseY)) {
+				} else if (clicked(text, controls.editX(), Lang.get(EDIT), rowY, mouseX, mouseY)) {
 					ClickGuiScreen.openLook(entry.name(), this.setting.look(entry.value()));
 				} else if (controls.switchX() >= 0 && isOver(controls.switchX() - 2, rowY, BOX + 4, ROW, mouseX, mouseY)) {
 					this.setting.setEnabled(entry.value(), !this.setting.isEnabled(entry.value()));
@@ -146,11 +147,11 @@ public class EspListElement<T> extends SettingElement {
 	private Controls controls(TextRenderer text, int x, int y, int width, T value) {
 		int right = x + width - INSET + 2;
 		if (value == null) {
-			int editX = right - pillWidth(text, EDIT);
+			int editX = right - pillWidth(text, Lang.get(EDIT));
 			return new Controls(-1, editX, -1, editX);
 		}
-		int removeX = right - pillWidth(text, REMOVE);
-		int editX = this.setting.isWhitelist() ? removeX - SPACING - pillWidth(text, EDIT) : -1;
+		int removeX = right - pillWidth(text, Lang.get(REMOVE));
+		int editX = this.setting.isWhitelist() ? removeX - SPACING - pillWidth(text, Lang.get(EDIT)) : -1;
 		int switchX = (editX >= 0 ? editX : removeX) - SPACING - 2 - BOX;
 		return new Controls(removeX, editX, switchX, switchX);
 	}

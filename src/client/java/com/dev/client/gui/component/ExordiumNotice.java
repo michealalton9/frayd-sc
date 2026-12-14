@@ -4,6 +4,7 @@ import com.dev.client.config.FraydConfig;
 import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
 import com.dev.client.gui.Theme;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,7 +70,7 @@ public final class ExordiumNotice {
 		int y = (screenHeight - height) / 2;
 		Draw.roundedPanel(graphics, x, y, width, height, palette.moduleBackground(), palette.button());
 		int lineY = y + padding;
-		title.draw(graphics, TITLE, x + padding, lineY, palette.accent(), false);
+		title.draw(graphics, Lang.get(TITLE), x + padding, lineY, palette.accent(), false);
 		lineY += title.lineHeight() + padding / 2;
 		for (String line : lines) {
 			text.draw(graphics, line, x + padding, lineY, palette.enabled(), false);
@@ -77,8 +78,8 @@ public final class ExordiumNotice {
 		}
 		int buttonY = y + height - padding - buttonHeight;
 		int buttonWidth = (width - padding * 2 - gap) / 2;
-		IGNORE.render(graphics, text, palette, "Ignore", palette.text(), x + padding, buttonY, buttonWidth, buttonHeight, mouseX, mouseY);
-		NEVER.render(graphics, text, palette, "Don't show again", palette.text(), x + padding + buttonWidth + gap, buttonY,
+		IGNORE.render(graphics, text, palette, Lang.get("Ignore"), palette.text(), x + padding, buttonY, buttonWidth, buttonHeight, mouseX, mouseY);
+		NEVER.render(graphics, text, palette, Lang.get("Don't show again"), palette.text(), x + padding + buttonWidth + gap, buttonY,
 				buttonWidth, buttonHeight, mouseX, mouseY);
 	}
 
@@ -104,6 +105,6 @@ public final class ExordiumNotice {
 	}
 
 	private static String message() {
-		return Util.getPlatform() == Util.OS.OSX ? MAC_MESSAGE : WINDOWS_MESSAGE;
+		return Lang.get(Util.getPlatform() == Util.OS.OSX ? MAC_MESSAGE : WINDOWS_MESSAGE);
 	}
 }

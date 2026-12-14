@@ -4,12 +4,14 @@ import com.dev.client.gui.Palette;
 import com.dev.client.setting.AimRegionSetting;
 import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.ButtonSetting;
+import com.dev.client.setting.ChoiceSetting;
 import com.dev.client.setting.ColorSetting;
 import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.EspListSetting;
 import com.dev.client.setting.HeaderSetting;
 import com.dev.client.setting.RegistryListSetting;
 import com.dev.client.setting.KeybindSetting;
+import com.dev.client.setting.NameListSetting;
 import com.dev.client.setting.NumberSetting;
 import com.dev.client.setting.Setting;
 import com.dev.client.setting.TextSetting;
@@ -34,7 +36,7 @@ public abstract class SettingElement extends GuiElement {
 	}
 
 	protected String label() {
-		return this.label != null ? this.label : this.setting.getName();
+		return this.label != null ? this.label : this.setting.displayName();
 	}
 
 	public SettingElement withTextScale(float textScale) {
@@ -62,6 +64,8 @@ public abstract class SettingElement extends GuiElement {
 			case EspListSetting<?> s -> espList(s);
 			case RegistryListSetting<?> s -> new ListElement(s);
 			case TextSetting s -> new TextElement(s);
+			case NameListSetting s -> new NameListElement(s);
+			case ChoiceSetting s -> new ChoiceElement(s);
 			case ButtonSetting s -> new ActionElement(s);
 			default -> throw new IllegalArgumentException("No GUI element for " + setting.getClass().getSimpleName());
 		};

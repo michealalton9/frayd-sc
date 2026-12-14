@@ -1,5 +1,6 @@
 package com.dev.client.setting;
 
+import com.dev.client.text.Lang;
 import com.google.gson.JsonElement;
 
 import java.util.Objects;
@@ -7,6 +8,7 @@ import java.util.function.BooleanSupplier;
 
 public abstract class Setting<T> {
 	private final String name;
+	private String owner;
 	protected T value;
 	private final T defaultValue;
 	private BooleanSupplier active = () -> true;
@@ -20,6 +22,22 @@ public abstract class Setting<T> {
 
 	public String getName() {
 		return this.name;
+	}
+
+	public void setOwner(String owner) {
+		this.owner = owner;
+	}
+
+	public String owner() {
+		return this.owner;
+	}
+
+	public String displayName() {
+		return Lang.get(this.owner, this.name);
+	}
+
+	public String displayOption(String option) {
+		return Lang.get(this.owner == null ? this.name : this.owner + "/" + this.name, option);
 	}
 
 	public T get() {

@@ -54,7 +54,7 @@ public final class ScreenMovement {
 		return List.of(options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keySprint);
 	}
 
-	private static boolean isHeld(Window window, KeyMapping key) {
+	static boolean isHeld(Window window, KeyMapping key) {
 		InputConstants.Key bound = KeyBindingHelper.getBoundKeyOf(key);
 		if (bound.getValue() == InputConstants.UNKNOWN.getValue()) {
 			return false;

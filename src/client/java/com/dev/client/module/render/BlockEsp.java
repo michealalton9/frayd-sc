@@ -37,7 +37,7 @@ public class BlockEsp extends Module {
 	private Set<Block> indexedBlocks;
 
 	public BlockEsp() {
-		super("BlockESP", Category.WORLD, "Highlights the blocks you pick, through walls, each with its own look.");
+		super("BlockESP", Category.RENDER, "Highlights the blocks you pick, through walls, each with its own look.");
 		this.blocks.whitelistWhen(() -> this.listMode.get() == ListMode.WHITELIST);
 	}
 

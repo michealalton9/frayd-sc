@@ -1,5 +1,7 @@
 package com.dev.client.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.dev.client.hook.HandHooks;
 import com.dev.client.hook.GameRendererHooks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -27,9 +29,20 @@ public class GameRendererMixin {
 		return GameRendererHooks.viewRotation(camera);
 	}
 
+	@Inject(method = "pick(F)V", at = @At("RETURN"))
+	private void frayd$freecamPick(float partialTick, CallbackInfo info) {
+		GameRendererHooks.afterPick(partialTick);
+	}
+
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
 	private void frayd$zoom(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
 		info.setReturnValue(GameRendererHooks.fov(info.getReturnValueF(), (GameRenderer) (Object) this, camera, partialTick, useFovSetting));
+	}
+
+	@WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
+	private void frayd$handBob(GameRenderer renderer, PoseStack poseStack, float partialTick, Operation<Void> original) {
+		HandHooks.bobView(renderer, poseStack, partialTick);
 	}
 
 	@Inject(method = "renderItemInHand", at = @At("HEAD"))

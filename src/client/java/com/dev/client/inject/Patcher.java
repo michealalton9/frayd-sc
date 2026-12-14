@@ -8,8 +8,10 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
@@ -101,7 +103,7 @@ final class Patcher implements ClassFileTransformer, Opcodes {
 			switch (patch.point) {
 				case HEAD -> method.instructions.insert(body(method, patch));
 				case RETURN, TAIL -> method.instructions.insertBefore(spot, body(method, patch));
-				case AFTER_CALL -> method.instructions.insert(spot, body(method, patch));
+				case AFTER_CALL, CONSTANT -> method.instructions.insert(spot, body(method, patch));
 				case CALL -> {
 					method.instructions.insertBefore(spot, hookCall(patch));
 					Type result = Type.getReturnType(((MethodInsnNode) spot).desc);
@@ -128,7 +130,12 @@ final class Patcher implements ClassFileTransformer, Opcodes {
 			boolean returns = insn.getOpcode() >= IRETURN && insn.getOpcode() <= RETURN;
 			boolean call = insn instanceof MethodInsnNode invoke && callOwner != null
 					&& invoke.owner.equals(callOwner) && invoke.name.equals(callName) && invoke.desc.equals(patch.call.descriptor());
-			if ((patch.point == Patch.Point.RETURN || patch.point == Patch.Point.TAIL) ? returns : call) {
+			boolean matches = switch (patch.point) {
+				case RETURN, TAIL -> returns;
+				case CONSTANT -> pushes(insn, patch.constant);
+				default -> call;
+			};
+			if (matches) {
 				spots.add(insn);
 			}
 		}
@@ -136,6 +143,17 @@ final class Patcher implements ClassFileTransformer, Opcodes {
 			return List.of(spots.getLast());
 		}
 		return spots;
+	}
+
+	private static boolean pushes(AbstractInsnNode insn, Object value) {
+		Object pushed = switch (insn.getOpcode()) {
+			case BIPUSH, SIPUSH -> ((IntInsnNode) insn).operand;
+			case ICONST_M1, ICONST_0, ICONST_1, ICONST_2, ICONST_3, ICONST_4, ICONST_5 -> insn.getOpcode() - ICONST_0;
+			case LCONST_0, LCONST_1 -> (long) (insn.getOpcode() - LCONST_0);
+			case LDC -> ((LdcInsnNode) insn).cst;
+			default -> null;
+		};
+		return value.equals(pushed);
 	}
 
 	private static InsnList body(MethodNode method, Patch patch) {

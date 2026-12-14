@@ -6,7 +6,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +24,11 @@ public class ClientPacketListenerMixin {
 		PacketHooks.afterDamageEvent(packet);
 	}
 
+	@Inject(at = @At("HEAD"), method = "handlePongResponse")
+	private void frayd$ping(ClientboundPongResponsePacket packet, CallbackInfo info) {
+		PacketHooks.pongResponse(packet);
+	}
+
 	@Inject(at = @At("TAIL"), method = "handleSetTime")
 	private void frayd$trackTps(ClientboundSetTimePacket packet, CallbackInfo info) {
 		PacketHooks.afterSetTime(packet);
@@ -29,6 +37,18 @@ public class ClientPacketListenerMixin {
 	@WrapOperation(method = "handleSetEntityMotion", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"))
 	private void frayd$velocity(Entity entity, Vec3 movement, Operation<Void> original) {
 		PacketHooks.entityMotion(entity, movement);
+	}
+
+	@Inject(at = @At("HEAD"), method = "handleMovePlayer")
+	private void frayd$rubberband(ClientboundPlayerPositionPacket packet, CallbackInfo info) {
+		PacketHooks.playerPosition(packet);
+	}
+
+	@Inject(at = @At("HEAD"), method = "handleMoveVehicle", cancellable = true)
+	private void frayd$boatFly(ClientboundMoveVehiclePacket packet, CallbackInfo info) {
+		if (PacketHooks.moveVehicle(packet)) {
+			info.cancel();
+		}
 	}
 
 	@Inject(at = @At("TAIL"), method = "handleExplosion")

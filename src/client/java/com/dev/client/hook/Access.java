@@ -1,5 +1,10 @@
 package com.dev.client.hook;
 
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import com.dev.client.inject.Names;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.invoke.MethodHandle;
@@ -9,6 +14,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.GuiMessage;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -36,6 +42,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +52,8 @@ public final class Access {
 	private static final MethodHandle START_ATTACK = Names.method(Minecraft.class, "startAttack", boolean.class);
 	private static final MethodHandle BACK_OFF_FROM_EDGE = Names.method(Entity.class, "maybeBackOffFromEdge", Vec3.class, Vec3.class, MoverType.class);
 	private static final MethodHandle START_USE_ITEM = Names.method(Minecraft.class, "startUseItem", void.class);
+	private static final MethodHandle RIGHT_CLICK_DELAY = Names.getter(Minecraft.class, "rightClickDelay");
+	private static final MethodHandle CLICK_COUNT = Names.getter(KeyMapping.class, "clickCount");
 	private static final MethodHandle ENSURE_CARRIED_ITEM = Names.method(MultiPlayerGameMode.class, "ensureHasSentCarriedItem", void.class);
 	private static final MethodHandle SEND_SPRINTING = Names.method(LocalPlayer.class, "sendIsSprintingIfNeeded", void.class);
 	private static final MethodHandle SET_Y_ROT_LAST = Names.setter(LocalPlayer.class, "yRotLast");
@@ -52,6 +61,9 @@ public final class Access {
 	private static final MethodHandle GET_FOV = Names.method(GameRenderer.class, "getFov", float.class, Camera.class, float.class, boolean.class);
 	private static final MethodHandle BOB_HURT = Names.method(GameRenderer.class, "bobHurt", void.class, PoseStack.class, float.class);
 	private static final MethodHandle BOB_VIEW = Names.method(GameRenderer.class, "bobView", void.class, PoseStack.class, float.class);
+	private static final MethodHandle RENDER_ARM_WITH_ITEM = Names.method(ItemInHandRenderer.class, "renderArmWithItem", void.class,
+			AbstractClientPlayer.class, float.class, float.class, InteractionHand.class, float.class, ItemStack.class, float.class, PoseStack.class,
+			SubmitNodeCollector.class, int.class);
 	private static final MethodHandle SHOULD_RENDER_OUTLINE = Names.method(GameRenderer.class, "shouldRenderBlockOutline", boolean.class);
 	private static final MethodHandle IS_IN_GROUND = Names.method(AbstractArrow.class, "isInGround", boolean.class);
 	private static final MethodHandle SET_ON_GROUND = Names.setter(ServerboundMovePlayerPacket.class, "onGround");
@@ -79,6 +91,7 @@ public final class Access {
 	private static final MethodHandle FILL_NOISE = Names.method(NoiseBasedChunkGenerator.class, "doFill", ChunkAccess.class,
 			Blender.class, StructureManager.class, RandomState.class, ChunkAccess.class, int.class, int.class);
 	private static final MethodHandle FEATURES_PER_STEP = Names.getter(ChunkGenerator.class, "featuresPerStep");
+	private static final MethodHandle TEMPLATE_NAME = Names.getter(TemplateStructurePiece.class, "templateName");
 	private static final MethodHandle RENDER_TYPE_SETUP = Names.getter(RenderType.class, "state");
 	private static final MethodHandle SETUP_TEXTURES = Names.getter(RenderSetup.class, "textures");
 	private static MethodHandle bindingLocation;
@@ -109,6 +122,22 @@ public final class Access {
 	public static void startUseItem(Minecraft mc) {
 		try {
 			START_USE_ITEM.invokeExact(mc);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static int rightClickDelay(Minecraft mc) {
+		try {
+			return (int) RIGHT_CLICK_DELAY.invokeExact(mc);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static int clickCount(KeyMapping key) {
+		try {
+			return (int) CLICK_COUNT.invokeExact(key);
 		} catch (Throwable e) {
 			throw rethrow(e);
 		}
@@ -150,6 +179,15 @@ public final class Access {
 	public static void bobHurt(GameRenderer renderer, PoseStack poseStack, float partialTick) {
 		try {
 			BOB_HURT.invokeExact(renderer, poseStack, partialTick);
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static void renderArmWithItem(ItemInHandRenderer renderer, AbstractClientPlayer player, float partialTick, float pitch,
+			InteractionHand hand, float attack, ItemStack stack, float equip, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+		try {
+			RENDER_ARM_WITH_ITEM.invokeExact(renderer, player, partialTick, pitch, hand, attack, stack, equip, poseStack, collector, light);
 		} catch (Throwable e) {
 			throw rethrow(e);
 		}
@@ -343,6 +381,14 @@ public final class Access {
 	public static List<FeatureSorter.StepFeatureData> featuresPerStep(ChunkGenerator generator) {
 		try {
 			return ((Supplier<List<FeatureSorter.StepFeatureData>>) (Supplier<?>) FEATURES_PER_STEP.invokeExact(generator)).get();
+		} catch (Throwable e) {
+			throw rethrow(e);
+		}
+	}
+
+	public static String templateName(TemplateStructurePiece piece) {
+		try {
+			return (String) TEMPLATE_NAME.invokeExact(piece);
 		} catch (Throwable e) {
 			throw rethrow(e);
 		}

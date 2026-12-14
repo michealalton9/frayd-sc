@@ -11,7 +11,10 @@ final class FrontApp {
 	private static final String OS = System.getProperty("os.name").toLowerCase(Locale.ROOT);
 	private static final boolean MAC = OS.contains("mac");
 	private static final boolean WINDOWS = OS.contains("win");
+	private static final boolean LINUX = OS.contains("linux");
 	private static final Pattern PID = Pattern.compile("\"pid\"\\s*=\\s*(\\d+)");
+	private static final Pattern ACTIVE_WINDOW = Pattern.compile("window id # (0x[0-9a-fA-F]+)");
+	private static final Pattern WM_PID = Pattern.compile("_NET_WM_PID\\(CARDINAL\\) = (\\d+)");
 	private static final String WATCHER = String.join("\n",
 			"Add-Type -Namespace Frayd -Name Front -MemberDefinition '[DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);'",
 			"$last = 0",
@@ -23,12 +26,20 @@ final class FrontApp {
 			"}");
 	private static volatile long windowsFront = -1;
 	private static boolean started;
+	private static Boolean xprop;
 
 	private FrontApp() {
 	}
 
 	static boolean isSupported() {
-		return MAC || WINDOWS;
+		return MAC || WINDOWS || (LINUX && hasXprop());
+	}
+
+	private static synchronized boolean hasXprop() {
+		if (xprop == null) {
+			xprop = activeWindow() != null;
+		}
+		return xprop;
 	}
 
 	static synchronized void start() {
@@ -52,6 +63,9 @@ final class FrontApp {
 		if (WINDOWS) {
 			return windowsFront;
 		}
+		if (LINUX) {
+			return hasXprop() ? linuxPid() : -1;
+		}
 		if (!MAC) {
 			return -1;
 		}
@@ -63,6 +77,28 @@ final class FrontApp {
 			Matcher matcher = PID.matcher(run("lsappinfo", "info", "-only", "pid", front));
 			return matcher.find() ? Long.parseLong(matcher.group(1)) : -1;
 		} catch (IOException | InterruptedException e) {
+			return -1;
+		}
+	}
+
+	private static String activeWindow() {
+		try {
+			Matcher matcher = ACTIVE_WINDOW.matcher(run("xprop", "-root", "_NET_ACTIVE_WINDOW"));
+			return matcher.find() ? matcher.group(1) : null;
+		} catch (IOException | InterruptedException e) {
+			return null;
+		}
+	}
+
+	private static long linuxPid() {
+		String window = activeWindow();
+		if (window == null || Long.decode(window) == 0) {
+			return -1;
+		}
+		try {
+			Matcher matcher = WM_PID.matcher(run("xprop", "-id", window, "_NET_WM_PID"));
+			return matcher.find() ? Long.parseLong(matcher.group(1)) : -1;
+		} catch (IOException | InterruptedException | NumberFormatException e) {
 			return -1;
 		}
 	}

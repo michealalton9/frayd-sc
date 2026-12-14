@@ -11,6 +11,7 @@ final class Patch {
 	final String descriptor;
 	Point point = Point.HEAD;
 	Call call;
+	Object constant;
 	boolean self;
 	Action action;
 	Method hook;
@@ -54,6 +55,12 @@ final class Patch {
 		this.point = Point.CALL;
 		this.call = new Call(owner, name, descriptor(returnType, params));
 		this.action = Action.WRAP;
+		return this;
+	}
+
+	Patch constant(Object value) {
+		this.point = Point.CONSTANT;
+		this.constant = value;
 		return this;
 	}
 
@@ -110,7 +117,8 @@ final class Patch {
 		RETURN,
 		TAIL,
 		AFTER_CALL,
-		CALL
+		CALL,
+		CONSTANT
 	}
 
 	enum Action {

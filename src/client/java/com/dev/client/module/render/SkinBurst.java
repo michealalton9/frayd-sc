@@ -10,6 +10,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Arrays;
 import java.util.Random;
 
 final class SkinBurst {
@@ -43,6 +44,7 @@ final class SkinBurst {
 	private final int[] fadeStart;
 	private final boolean[] resting;
 	private final boolean[] gone;
+	private final double[] gravityScale;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private int alive;
 	private int age;
@@ -66,6 +68,8 @@ final class SkinBurst {
 		this.fadeStart = new int[this.count];
 		this.resting = new boolean[this.count];
 		this.gone = new boolean[this.count];
+		this.gravityScale = new double[this.count];
+		Arrays.fill(this.gravityScale, 1.0);
 		for (int i = 0; i < this.count; i++) {
 			double dx = pixels.x[i];
 			double dy = pixels.y[i] - CENTER_HEIGHT;
@@ -153,8 +157,12 @@ final class SkinBurst {
 		this.light[i] = light(this.x[i], this.y[i], this.z[i]);
 	}
 
+	void gravity(int i, double scale) {
+		this.gravityScale[i] = scale;
+	}
+
 	private void move(int i) {
-		this.vy[i] -= GRAVITY * this.gravity;
+		this.vy[i] -= GRAVITY * this.gravity * this.gravityScale[i];
 		boolean grounded = false;
 		double nextY = this.y[i] + this.vy[i];
 		if (solid(this.x[i], nextY + Math.signum(this.vy[i]) * HALF, this.z[i])) {

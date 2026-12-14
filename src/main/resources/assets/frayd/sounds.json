@@ -100,5 +100,40 @@
 		"sounds": [
 			"frayd:kill_effect/beam"
 		]
+	},
+	"alert.wii_notif": {
+		"sounds": [
+			"frayd:alert/wii_notif"
+		]
+	},
+	"alert.grindr_notif": {
+		"sounds": [
+			"frayd:alert/grindr_notif"
+		]
+	},
+	"alert.pupa_v1": {
+		"sounds": [
+			"frayd:alert/pupa_v1"
+		]
+	},
+	"alert.pupa_v2": {
+		"sounds": [
+			"frayd:alert/pupa_v2"
+		]
+	},
+	"alert.tf2_notif": {
+		"sounds": [
+			"frayd:alert/tf2_notif"
+		]
+	},
+	"alert.luminescence_notif": {
+		"sounds": [
+			"frayd:alert/luminescence_notif"
+		]
+	},
+	"alert.macrochasmic_notif": {
+		"sounds": [
+			"frayd:alert/macrochasmic_notif"
+		]
 	}
 }

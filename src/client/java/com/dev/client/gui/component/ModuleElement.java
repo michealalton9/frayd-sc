@@ -20,6 +20,9 @@ public class ModuleElement extends GuiElement {
 	private static final int PADDING = 7;
 	private static final int DOTS_HIT_WIDTH = 12;
 	private static final float TEXT_SCALE = 0.9F;
+	private static final float GRAY_SATURATION = 0.2F;
+	private static final float REDDISH_MIN_LEVEL = 0.6F;
+	private static final float REDDISH_GREEN_BLUE = 0.4F;
 
 	private static Module hovered;
 
@@ -49,7 +52,8 @@ public class ModuleElement extends GuiElement {
 			return false;
 		}
 		String query = this.search.get().strip().toLowerCase(Locale.ROOT);
-		return query.isEmpty() || this.module.getName().toLowerCase(Locale.ROOT).contains(query);
+		return query.isEmpty() || this.module.getName().toLowerCase(Locale.ROOT).contains(query)
+				|| this.module.displayName().toLowerCase(Locale.ROOT).contains(query);
 	}
 
 	@Override
@@ -62,6 +66,21 @@ public class ModuleElement extends GuiElement {
 		int green = color >> 8 & 0xFF;
 		int blue = color & 0xFF;
 		return red * 0.299 + green * 0.587 + blue * 0.114 > 150;
+	}
+
+	private static int stubText(int color) {
+		int red = color >> 16 & 0xFF;
+		int green = color >> 8 & 0xFF;
+		int blue = color & 0xFF;
+		int max = Math.max(red, Math.max(green, blue));
+		int min = Math.min(red, Math.min(green, blue));
+		if (max > 0 && (max - min) / (float) max >= GRAY_SATURATION) {
+			return 0xFF000000 | (~color & 0xFFFFFF);
+		}
+		float level = Math.max(1.0F - (red * 0.299F + green * 0.587F + blue * 0.114F) / 255.0F, REDDISH_MIN_LEVEL);
+		int r = Math.round(level * 255.0F);
+		int gb = Math.round(level * REDDISH_GREEN_BLUE * 255.0F);
+		return 0xFF000000 | r << 16 | gb << 8 | gb;
 	}
 
 	@Override
@@ -84,8 +103,8 @@ public class ModuleElement extends GuiElement {
 		}
 
 		TextRenderer rowText = text.scaled(TEXT_SCALE);
-		int nameColor = enabled ? onFill : open || over ? palette.accent() : palette.disabled();
-		rowText.draw(graphics, this.module.getName(), x + PADDING, textY(rowText, y, HEIGHT), nameColor, false);
+		int nameColor = enabled ? onFill : open || over ? palette.accent() : this.module.isStub() ? stubText(palette.disabled()) : palette.disabled();
+		rowText.draw(graphics, this.module.displayName(), x + PADDING, textY(rowText, y, HEIGHT), nameColor, false);
 
 		boolean dotsOver = isOverDots(x, y, width, mouseX, mouseY);
 		int dotsColor = enabled ? Theme.withAlpha(onFill, dotsOver ? 0xFF : 0x90)

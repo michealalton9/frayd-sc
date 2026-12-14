@@ -6,7 +6,10 @@ import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.phys.Vec3;
 
 public class Velocity extends Module {
@@ -24,9 +27,12 @@ public class Velocity extends Module {
 	private final BooleanSetting blocks = register(new BooleanSetting("Blocks", true));
 	private final BooleanSetting sinking = register(new BooleanSetting("Sinking", false));
 	private final BooleanSetting fishing = register(new BooleanSetting("Fishing", false));
+	private final BooleanSetting shulkerLevitation = register(new BooleanSetting("Ignore Shulker Levitation", true));
+	private static final int SHULKER_WINDOW_TICKS = 40;
+	private int shulkerHitTicks;
 
 	public Velocity() {
-		super("Velocity", Category.COMBAT, "Stops knockback, explosions, water, entities and fishing rods from moving you.");
+		super("Velocity", Category.COMBAT, "Stops knockback, explosions, water, entities, fishing rods and shulker bullets' levitation from moving you.");
 		this.knockbackHorizontal.visibleWhen(this.knockback::get);
 		this.knockbackVertical.visibleWhen(this.knockback::get);
 		this.explosionsHorizontal.visibleWhen(this.explosions::get);
@@ -36,9 +42,30 @@ public class Velocity extends Module {
 		this.entityPushAmount.visibleWhen(this.entityPush::get);
 	}
 
+	public void onDamage(ClientboundDamageEventPacket packet) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!isEnabled() || !this.shulkerLevitation.get() || mc.player == null || mc.level == null || packet.entityId() != mc.player.getId()) {
+			return;
+		}
+		if (packet.getSource(mc.level).getDirectEntity() instanceof ShulkerBullet) {
+			this.shulkerHitTicks = SHULKER_WINDOW_TICKS;
+		}
+	}
+
 	public void tick(Minecraft mc) {
 		LocalPlayer player = mc.player;
-		if (!isEnabled() || !this.sinking.get() || player == null) {
+		if (!isEnabled() || player == null) {
+			this.shulkerHitTicks = 0;
+			return;
+		}
+		if (this.shulkerHitTicks > 0) {
+			this.shulkerHitTicks--;
+			if (this.shulkerLevitation.get() && player.hasEffect(MobEffects.LEVITATION)) {
+				player.removeEffectNoUpdate(MobEffects.LEVITATION);
+				this.shulkerHitTicks = 0;
+			}
+		}
+		if (!this.sinking.get()) {
 			return;
 		}
 		if (mc.options.keyJump.isDown() || mc.options.keyShift.isDown()) {

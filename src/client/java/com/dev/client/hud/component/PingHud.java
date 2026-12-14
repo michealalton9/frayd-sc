@@ -2,6 +2,7 @@ package com.dev.client.hud.component;
 
 import com.dev.client.hud.HudComponent;
 import com.dev.client.hud.HudSettings;
+import com.dev.client.hud.PingTracker;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -19,7 +20,8 @@ public class PingHud extends HudComponent {
 		Minecraft mc = Minecraft.getInstance();
 		ClientPacketListener connection = mc.getConnection();
 		PlayerInfo info = connection == null || mc.player == null ? null : connection.getPlayerInfo(mc.player.getUUID());
-		return List.of(new Line("Ping", info == null ? "--" : info.getLatency() + "ms"));
+		int ping = connection == null ? -1 : PingTracker.latency(info == null ? -1 : info.getLatency());
+		return List.of(new Line("Ping", ping < 0 ? "--" : ping + "ms"));
 	}
 
 	@Override

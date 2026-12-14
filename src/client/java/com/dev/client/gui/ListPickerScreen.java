@@ -1,8 +1,11 @@
 package com.dev.client.gui;
 
+import com.dev.client.module.other.BlurBackground;
 import com.dev.client.config.FraydConfig;
+import com.dev.client.module.render.StructureKind;
 import com.dev.client.overlay.OverlayRenderer;
 import com.dev.client.setting.RegistryListSetting;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -103,6 +106,7 @@ public class ListPickerScreen<T> extends Screen {
 
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		BlurBackground.fraydScreen(graphics);
 		graphics = OverlayRenderer.gui(graphics);
 		graphics.fill(0, 0, this.width, this.height, Theme.withAlpha(Palette.current().crust(), 0x70));
 	}
@@ -119,15 +123,15 @@ public class ListPickerScreen<T> extends Screen {
 
 		int titleY = this.panelTop + PADDING;
 		text.draw(graphics, this.heading, this.panelLeft + PADDING, textY(text, titleY), palette.text(), false);
-		drawButton(graphics, text, palette, doneBounds(text), "Done", mouseX, mouseY);
-		drawButton(graphics, text, palette, clearBounds(text), "Clear", mouseX, mouseY);
+		drawButton(graphics, text, palette, doneBounds(text), Lang.get("Done"), mouseX, mouseY);
+		drawButton(graphics, text, palette, clearBounds(text), Lang.get("Clear"), mouseX, mouseY);
 
 		int searchLeft = this.panelLeft + PADDING;
 		int searchRight = this.panelRight - PADDING;
 		Draw.roundedPanel(graphics, searchLeft, this.searchTop, searchRight - searchLeft, ROW_HEIGHT, palette.crust(), palette.accent());
 		boolean caret = System.currentTimeMillis() / 500 % 2 == 0;
 		if (this.query.isEmpty()) {
-			text.draw(graphics, "Search...", searchLeft + 5, textY(text, this.searchTop), palette.overlay0(), false);
+			text.draw(graphics, Lang.get("Search..."), searchLeft + 5, textY(text, this.searchTop), palette.overlay0(), false);
 		} else {
 			text.draw(graphics, this.query + (caret ? "_" : ""), searchLeft + 5, textY(text, this.searchTop), palette.text(), false);
 		}
@@ -144,7 +148,7 @@ public class ListPickerScreen<T> extends Screen {
 			small.draw(graphics, hovered.id(), this.panelLeft + PADDING + text.width(hovered.name()) + 6,
 					footerY + (ROW_HEIGHT - small.lineHeight()) / 2 + 1, palette.overlay0(), false);
 		} else if (this.shown.isEmpty()) {
-			text.draw(graphics, "Nothing matches", this.panelLeft + PADDING, textY(text, footerY), palette.subtext0(), false);
+			text.draw(graphics, Lang.get("Nothing matches"), this.panelLeft + PADDING, textY(text, footerY), palette.subtext0(), false);
 		}
 	}
 
@@ -197,13 +201,13 @@ public class ListPickerScreen<T> extends Screen {
 		Draw.fill(graphics, this.sideLeft, this.panelTop, this.sideRight, this.panelBottom, palette.moduleBackground());
 		graphics.renderOutline(this.sideLeft, this.panelTop, SIDE_WIDTH, this.panelBottom - this.panelTop, palette.accent());
 		List<Entry<T>> picked = picked();
-		text.draw(graphics, "Selected (" + picked.size() + ")", this.sideLeft + PADDING, textY(text, this.panelTop + PADDING), palette.text(), false);
+		text.draw(graphics, Lang.get("Selected") + " (" + picked.size() + ")", this.sideLeft + PADDING, textY(text, this.panelTop + PADDING), palette.text(), false);
 
 		int top = sideListTop();
 		int bottom = this.panelBottom - PADDING;
 		if (picked.isEmpty()) {
 			TextRenderer small = text.scaled(NAME_SCALE);
-			small.draw(graphics, "Nothing picked yet", this.sideLeft + PADDING, top + 4, palette.overlay0(), false);
+			small.draw(graphics, Lang.get("Nothing picked yet"), this.sideLeft + PADDING, top + 4, palette.overlay0(), false);
 			return;
 		}
 		this.sideScroll = Math.clamp(this.sideScroll, 0, maxSideScroll(picked.size()));
@@ -249,13 +253,13 @@ public class ListPickerScreen<T> extends Screen {
 
 	private int[] doneBounds(TextRenderer text) {
 		int right = this.panelRight - PADDING;
-		int left = right - text.width("Done") - 12;
+		int left = right - text.width(Lang.get("Done")) - 12;
 		return new int[]{left, this.panelTop + PADDING, right, this.panelTop + PADDING + ROW_HEIGHT};
 	}
 
 	private int[] clearBounds(TextRenderer text) {
 		int right = doneBounds(text)[0] - 4;
-		int left = right - text.width("Clear") - 12;
+		int left = right - text.width(Lang.get("Clear")) - 12;
 		return new int[]{left, this.panelTop + PADDING, right, this.panelTop + PADDING + ROW_HEIGHT};
 	}
 
@@ -377,6 +381,7 @@ public class ListPickerScreen<T> extends Screen {
 			case Item item -> new ItemStack(item);
 			case Block block -> new ItemStack(block.asItem());
 			case EntityType<?> type -> EntityIcons.of(type);
+			case StructureKind kind -> new ItemStack(kind.icon());
 			default -> ItemStack.EMPTY;
 		};
 	}
@@ -385,6 +390,7 @@ public class ListPickerScreen<T> extends Screen {
 		return switch (value) {
 			case Block block -> block.getName().getString();
 			case EntityType<?> type -> type.getDescription().getString();
+			case StructureKind kind -> kind.name();
 			default -> icon.getHoverName().getString();
 		};
 	}

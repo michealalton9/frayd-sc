@@ -34,7 +34,7 @@ public class LightOverlay extends Module {
 	private int cooldown;
 
 	public LightOverlay() {
-		super("Light Overlay", Category.WORLD, "Marks where monsters can spawn: a red X where they can, a green X where it's lit enough that they can't.");
+		super("Light Overlay", Category.RENDER, "Marks where monsters can spawn: a red X where they can, a green X where it's lit enough that they can't.");
 		this.safeColor.visibleWhen(this.showSafe::get);
 	}
 

@@ -27,7 +27,7 @@ public class ActionElement extends SettingElement {
 		int buttonHeight = ROW_HEIGHT - 4;
 		boolean hovered = isOver(x + INSET, y + 2, buttonWidth, buttonHeight, mouseX, mouseY);
 		Draw.roundedRect(graphics, x + INSET, y + 2, buttonWidth, buttonHeight, buttonHeight / 2.0F, hovered ? palette.buttonHover() : palette.button());
-		String label = this.setting.getName();
+		String label = this.setting.displayName();
 		text.draw(graphics, label, x + (width - text.width(label)) / 2, textY(text, y + 2, buttonHeight), hovered ? palette.accent() : palette.text(), false);
 	}
 

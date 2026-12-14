@@ -1,19 +1,28 @@
 package com.dev.client.hud;
 
+import com.dev.client.module.render.HandOutline;
 import com.dev.Frayd;
 import com.dev.client.FraydClient;
 import com.dev.client.config.FraydConfig;
+import com.dev.client.hud.component.CurrentCoordsHud;
+import com.dev.client.hud.component.SpectatorListHud;
 import com.dev.client.hud.component.FpsHud;
 import com.dev.client.hud.component.LookDirectionHud;
 import com.dev.client.hud.component.ModuleListHud;
 import com.dev.client.hud.component.NetherCoordsHud;
 import com.dev.client.hud.component.PingHud;
+import com.dev.client.hud.component.PotionHud;
 import com.dev.client.hud.component.SpeedHud;
 import com.dev.client.hud.component.TpsHud;
 import com.dev.client.module.ToggleNotifications;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.other.NoHack;
 import com.dev.client.module.render.EntityEsp;
+import com.dev.client.module.render.BaseFinder;
+import com.dev.client.module.render.DonutFinder;
+import com.dev.client.module.render.PlayerDiEsti;
+import com.dev.client.module.render.SusChunks;
+import com.dev.client.module.render.StructureEsp;
 import com.dev.client.module.render.ItemHighlight;
 import com.dev.client.module.render.Nametags;
 import com.dev.client.module.overheat.Overheat;
@@ -29,7 +38,6 @@ import java.util.Random;
 
 public final class HudManager {
 	public static final int GAP = 2;
-	private static final int LINE_SPACING = 1;
 	private static final int RANDOM_TRIES = 200;
 	private static final int SCAN_STEP = 4;
 	private static final Random RANDOM = new Random();
@@ -40,8 +48,11 @@ public final class HudManager {
 			new TpsHud(),
 			new PingHud(),
 			new SpeedHud(),
+			new CurrentCoordsHud(),
 			new NetherCoordsHud(),
-			new LookDirectionHud()
+			new LookDirectionHud(),
+			new SpectatorListHud(),
+			new PotionHud()
 	);
 
 	private HudManager() {
@@ -57,12 +68,21 @@ public final class HudManager {
 			if (!mc.options.hideGui) {
 				ModuleManager.get(Nametags.class).render(target, mc);
 				ModuleManager.get(EntityEsp.class).renderHealth(target, mc);
+				ModuleManager.get(StructureEsp.class).renderHud(target, mc);
+				ModuleManager.get(BaseFinder.class).renderHud(target, mc);
+				ModuleManager.get(DonutFinder.class).renderHud(target, mc);
+				ModuleManager.get(SusChunks.class).renderHud(target, mc);
+				ModuleManager.get(PlayerDiEsti.class).renderHud(target, mc);
 			}
 			ItemHighlight.render(target);
+			if (!mc.options.hideGui) {
+				HandOutline.render(target);
+			}
 			if (mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
 				return;
 			}
 			ModuleManager.get(Overheat.class).renderHud(target, mc);
+			ArmorHud.render(target, mc);
 			render(target, layout(graphics.guiWidth(), graphics.guiHeight(), false));
 			ToggleNotifications.renderPopup(target);
 		});
@@ -106,8 +126,8 @@ public final class HudManager {
 		int[] widths = new int[visible.size()];
 		int[] heights = new int[visible.size()];
 		for (int i = 0; i < visible.size(); i++) {
-			int textWidth = visibleLines.get(i).stream().mapToInt(line -> text.width(line.full())).max().orElse(0);
-			int textHeight = visibleLines.get(i).size() * (text.lineHeight() + LINE_SPACING) - LINE_SPACING;
+			int textWidth = visible.get(i).width(text, visibleLines.get(i));
+			int textHeight = visible.get(i).height(text, visibleLines.get(i));
 			widths[i] = (int) Math.ceil(textWidth * scale);
 			heights[i] = (int) Math.ceil(textHeight * scale);
 		}
@@ -161,15 +181,7 @@ public final class HudManager {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(rect.x(), rect.y());
 			graphics.pose().scale(scale, scale);
-			int lineY = 0;
-			for (HudComponent.Line line : entry.lines()) {
-				int lineX = alignRight ? innerWidth - text.width(line.full()) : 0;
-				text.draw(graphics, line.label(), lineX, lineY, color, true);
-				if (!line.value().isEmpty()) {
-					text.draw(graphics, " " + line.value(), lineX + text.width(line.label()), lineY, color, true);
-				}
-				lineY += text.lineHeight() + LINE_SPACING;
-			}
+			entry.component().draw(graphics, text, entry.lines(), innerWidth, alignRight, color);
 			graphics.pose().popMatrix();
 		}
 	}

@@ -26,7 +26,7 @@ public class ModuleListHud extends HudComponent {
 
 	@Override
 	public List<Line> lines(TextRenderer text) {
-		Comparator<Module> byWidth = Comparator.comparingInt((Module module) -> text.width(module.getName()))
+		Comparator<Module> byWidth = Comparator.comparingInt((Module module) -> text.width(module.displayName()))
 				.thenComparing(Module::getName, String.CASE_INSENSITIVE_ORDER);
 		Comparator<Module> order = switch (HudSettings.STACK_SORT.get()) {
 			case ALPHABETICAL -> ORDER;
@@ -36,7 +36,7 @@ public class ModuleListHud extends HudComponent {
 		return ModuleManager.all().stream()
 				.filter(Module::isEnabled)
 				.sorted(order)
-				.map(module -> new Line(module.getName(), ""))
+				.map(module -> new Line(module.displayName(), ""))
 				.toList();
 	}
 

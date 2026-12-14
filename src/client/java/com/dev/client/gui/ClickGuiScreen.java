@@ -1,9 +1,10 @@
 package com.dev.client.gui;
 
+import com.dev.client.module.other.BlurBackground;
 import com.dev.client.FraydClient;
 import com.dev.client.config.FraydConfig;
-import com.dev.client.config.Presets;
 import com.dev.client.config.Presets.Preset;
+import com.dev.client.config.Presets;
 import com.dev.client.gui.component.ButtonElement;
 import com.dev.client.gui.component.DescriptionElement;
 import com.dev.client.gui.component.ExordiumNotice;
@@ -17,8 +18,8 @@ import com.dev.client.gui.component.PresetNameElement;
 import com.dev.client.gui.component.SettingElement;
 import com.dev.client.gui.component.SettingRow;
 import com.dev.client.gui.component.TextFocus;
-import com.dev.client.gui.component.TopBar;
 import com.dev.client.gui.component.TopBar.Tab;
+import com.dev.client.gui.component.TopBar;
 import com.dev.client.hud.HudEditorScreen;
 import com.dev.client.hud.HudSettings;
 import com.dev.client.module.Category;
@@ -30,6 +31,7 @@ import com.dev.client.setting.EspLook;
 import com.dev.client.setting.HeaderSetting;
 import com.dev.client.setting.KeybindSetting;
 import com.dev.client.setting.Setting;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -40,6 +42,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -75,6 +78,7 @@ public class ClickGuiScreen extends Screen {
 	private static final TopBar TOP_BAR = new TopBar();
 	private static final Map<Category, Panel> COLUMNS = new EnumMap<>(Category.class);
 	private static final List<Panel> MODULE_VIEW = new ArrayList<>();
+	private static final List<Panel> SETTINGS_VIEW = new ArrayList<>();
 	private static final List<GuiElement> SETTINGS_ROWS = new ArrayList<>();
 	private static final List<GuiElement> LOOK_ROWS = new ArrayList<>();
 	private static final List<GuiElement> KEYBIND_ROWS = new ArrayList<>();
@@ -93,6 +97,8 @@ public class ClickGuiScreen extends Screen {
 	private static Panel clientPanel;
 	private static Panel presetsPanel;
 	private static Module settingsModule;
+	private static boolean centerSettings;
+	private static String settingsQuery = "";
 	private static int presetsVersion = -1;
 	private static JsonObject savedLayout;
 	private static boolean built;
@@ -143,20 +149,20 @@ public class ClickGuiScreen extends Screen {
 			List<ModuleElement> rows = ModuleManager.byCategory(category).stream()
 					.map(module -> new ModuleElement(module, ClickGuiScreen::openSettings, module1 -> module1 == settingsModule, TOP_BAR::query))
 					.toList();
-			Panel column = new Panel(category.toString(), COLUMN_WIDTH, Panel.Style.COLUMN, rows).subtitle(() -> count(category));
+			Panel column = new Panel(() -> Lang.get(category.toString()), COLUMN_WIDTH, Panel.Style.COLUMN, rows).subtitle(() -> count(category));
 			COLUMNS.put(category, column);
 			MODULE_VIEW.add(column);
 		}
 		lookPanel = new Panel(() -> lookTitle, LOOK_WIDTH, Panel.Style.WINDOW, LOOK_ROWS)
 				.closeAction(ClickGuiScreen::closeLook).collapsible(false).accentText();
-		settingsPanel = new Panel(() -> settingsModule == null ? "" : settingsModule.getName(), SETTINGS_WIDTH, Panel.Style.WINDOW, SETTINGS_ROWS)
-				.closeAction(ClickGuiScreen::closeSettings).collapsible(false).accentText();
-		hudPanel = new Panel("HUD", CLIENT_WIDTH, Panel.Style.WINDOW, hudRows()).collapsible(false).accentText();
-		clientPanel = new Panel("Client", CLIENT_WIDTH, Panel.Style.WINDOW, clientRows()).collapsible(false).accentText();
+		settingsPanel = new Panel(() -> settingsModule == null ? "" : settingsModule.displayName(), SETTINGS_WIDTH, Panel.Style.WINDOW, SETTINGS_ROWS)
+				.backAction(ClickGuiScreen::closeSettings).collapsible(false).accentText();
+		hudPanel = new Panel(() -> Lang.get("HUD"), CLIENT_WIDTH, Panel.Style.WINDOW, hudRows()).collapsible(false).accentText();
+		clientPanel = new Panel(() -> Lang.get("Client"), CLIENT_WIDTH, Panel.Style.WINDOW, clientRows()).collapsible(false).accentText();
 		syncKeybinds();
-		keybindsPanel = new Panel("Keybinds", CLIENT_WIDTH, Panel.Style.WINDOW, KEYBIND_ROWS).collapsible(false).accentText();
+		keybindsPanel = new Panel(() -> Lang.get("Keybinds"), CLIENT_WIDTH, Panel.Style.WINDOW, KEYBIND_ROWS).collapsible(false).accentText();
 		syncPresets();
-		presetsPanel = new Panel("Presets", PRESETS_WIDTH, Panel.Style.WINDOW, PRESET_ROWS).collapsible(false).accentText().maxViewHeight(PRESETS_MAX_VIEW);
+		presetsPanel = new Panel(() -> Lang.get("Presets"), PRESETS_WIDTH, Panel.Style.WINDOW, PRESET_ROWS).collapsible(false).accentText().maxViewHeight(PRESETS_MAX_VIEW);
 	}
 
 	private static String count(Category category) {
@@ -167,7 +173,8 @@ public class ClickGuiScreen extends Screen {
 	private static List<GuiElement> hudRows() {
 		List<GuiElement> rows = new ArrayList<>();
 		addSection(rows, "Show", HudSettings.MODULE_HUD, HudSettings.FPS_HUD, HudSettings.TPS_HUD, HudSettings.PING_HUD,
-				HudSettings.SPEED_HUD, HudSettings.NETHER_COORDS_HUD, HudSettings.LOOK_DIRECTION_HUD);
+				HudSettings.SPEED_HUD, HudSettings.CURRENT_COORDS_HUD, HudSettings.NETHER_COORDS_HUD, HudSettings.LOOK_DIRECTION_HUD,
+				HudSettings.SPECTATOR_LIST_HUD, HudSettings.POTION_HUD, HudSettings.ARMOR_HUD);
 		addSection(rows, "Appearance", HudSettings.HUD_SCALE, HudSettings.CUSTOM_HUD_FONT, HudSettings.HUD_FONT, HudSettings.HUD_FONT_THICKNESS,
 				HudSettings.STACK_SORT, HudSettings.HUD_COLOR);
 		rows.add(new ButtonElement("Edit HUD Placement", () -> Minecraft.getInstance().setScreen(new HudEditorScreen(new ClickGuiScreen()))));
@@ -176,12 +183,14 @@ public class ClickGuiScreen extends Screen {
 
 	private static List<GuiElement> clientRows() {
 		List<GuiElement> rows = new ArrayList<>();
-		addSection(rows, "Interface", HudSettings.CLIENT_UI_SCALE, HudSettings.BACKGROUND_TRANSPARENCY, HudSettings.NOTIFICATIONS);
+		addSection(rows, "Interface", HudSettings.CLIENT_UI_SCALE, HudSettings.BACKGROUND_TRANSPARENCY, HudSettings.NOTIFICATIONS, HudSettings.LANGUAGE);
+		addSection(rows, "Privacy", HudSettings.HIDE_COORDINATES);
 		addSection(rows, "Font", HudSettings.CUSTOM_FONT, HudSettings.FONT, HudSettings.FONT_THICKNESS);
 		addSection(rows, "Look", HudSettings.UI_STYLE, HudSettings.THEME, HudSettings.CUSTOM_THEME_COLOR);
 		addSection(rows, "Custom Colors", HudSettings.ACCENT_COLOR, HudSettings.ENABLED_COLOR, HudSettings.DISABLED_COLOR,
 				HudSettings.MODULE_BACKGROUND, HudSettings.BUTTON_COLOR);
 		rows.add(new ButtonElement("Reset Colors to Style", HudSettings::resetColors));
+		addSection(rows, "Search", HudSettings.WOLFRAM_KEY);
 		return rows;
 	}
 
@@ -200,7 +209,7 @@ public class ClickGuiScreen extends Screen {
 		closeLook();
 		settingsModule = module;
 		SETTINGS_ROWS.clear();
-		SETTINGS_ROWS.add(new DescriptionElement(module.getDescription(), SETTINGS_WIDTH - 2));
+		SETTINGS_ROWS.add(new DescriptionElement(module.displayDescription(), SETTINGS_WIDTH - 2));
 		List<Setting<?>> settings = module.getSettings();
 		if (settings.size() < 2 || !(settings.get(1) instanceof HeaderSetting)) {
 			SETTINGS_ROWS.add(SettingElement.of(new HeaderSetting("General")).withTextScale(SETTING_TEXT_SCALE));
@@ -210,8 +219,18 @@ public class ClickGuiScreen extends Screen {
 					? SettingElement.of(setting).withTextScale(SETTING_TEXT_SCALE)
 					: new SettingRow(setting, SETTING_TEXT_SCALE));
 		}
-		MODULE_VIEW.remove(settingsPanel);
-		MODULE_VIEW.add(settingsPanel);
+		SETTINGS_VIEW.clear();
+		SETTINGS_VIEW.add(settingsPanel);
+		centerSettings = true;
+		settingsQuery = TOP_BAR.query();
+	}
+
+	public static boolean back() {
+		if (settingsModule == null || TOP_BAR.tab() != Tab.MODULES) {
+			return false;
+		}
+		closeSettings();
+		return true;
 	}
 
 	public static void openLook(String title, EspLook look) {
@@ -233,7 +252,7 @@ public class ClickGuiScreen extends Screen {
 		shownLook = null;
 		pendingLook = null;
 		lookPanel.mouseReleased();
-		MODULE_VIEW.remove(lookPanel);
+		SETTINGS_VIEW.remove(lookPanel);
 		LOOK_ROWS.clear();
 	}
 
@@ -257,15 +276,15 @@ public class ClickGuiScreen extends Screen {
 			y = settingsPanel.y();
 		}
 		place(lookPanel, x, y);
-		MODULE_VIEW.remove(lookPanel);
-		MODULE_VIEW.add(lookPanel);
+		SETTINGS_VIEW.remove(lookPanel);
+		SETTINGS_VIEW.add(lookPanel);
 	}
 
 	private static void closeSettings() {
 		closeLook();
 		settingsModule = null;
 		settingsPanel.mouseReleased();
-		MODULE_VIEW.remove(settingsPanel);
+		SETTINGS_VIEW.clear();
 		SETTINGS_ROWS.clear();
 	}
 
@@ -283,7 +302,7 @@ public class ClickGuiScreen extends Screen {
 			KEYBIND_ROWS.add(new HintElement("No keybinds yet. Set one in a module's settings."));
 		}
 		for (Module module : bound) {
-			KEYBIND_ROWS.add(SettingElement.of(module.getKeybind()).withLabel(module.getName()).withTextScale(SETTING_TEXT_SCALE));
+			KEYBIND_ROWS.add(SettingElement.of(module.getKeybind()).withLabel(module.displayName()).withTextScale(SETTING_TEXT_SCALE));
 		}
 	}
 
@@ -306,7 +325,7 @@ public class ClickGuiScreen extends Screen {
 
 	private List<Panel> view() {
 		return switch (TOP_BAR.tab()) {
-			case MODULES -> MODULE_VIEW;
+			case MODULES -> settingsModule != null ? SETTINGS_VIEW : MODULE_VIEW;
 			case CLICKGUI -> List.of(hudPanel, clientPanel);
 			case PRESETS -> List.of(presetsPanel);
 			case KEYBINDS -> List.of(keybindsPanel);
@@ -388,9 +407,10 @@ public class ClickGuiScreen extends Screen {
 		if (saved == null) {
 			return;
 		}
+		boolean columnsSaved = COLUMNS.keySet().stream().allMatch(category -> saved.has(category.name()));
 		allPanels().forEach((id, panel) -> {
 			JsonObject entry = saved.getAsJsonObject(id);
-			if (entry == null || !entry.has("x") || !entry.has("y")) {
+			if (entry == null || !entry.has("x") || !entry.has("y") || !columnsSaved && COLUMNS.containsValue(panel)) {
 				return;
 			}
 			place(panel, entry.get("x").getAsInt(), entry.get("y").getAsInt());
@@ -434,6 +454,7 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		BlurBackground.fraydScreen(graphics);
 		graphics = OverlayRenderer.gui(graphics);
 		graphics.fill(0, 0, this.width, this.height, Theme.withAlpha(Palette.current().crust(), 0x70));
 	}
@@ -442,6 +463,13 @@ public class ClickGuiScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		graphics = OverlayRenderer.gui(graphics);
 		super.render(graphics, mouseX, mouseY, partialTick);
+		if (settingsModule != null && !TOP_BAR.query().equals(settingsQuery)) {
+			closeSettings();
+		}
+		if (centerSettings) {
+			centerSettings = false;
+			place(settingsPanel, (this.width - settingsPanel.screenWidth(this.scale)) / 2, TOP_BAR.bottom(this.scale) + GAP);
+		}
 		showPendingLook();
 		syncKeybinds();
 		if (TOP_BAR.tab() != this.shownTab) {
@@ -503,7 +531,7 @@ public class ClickGuiScreen extends Screen {
 		}
 		TextRenderer text = gui.scaled(TOOLTIP_SCALE * this.scale);
 		int maxWidth = Math.round(TOOLTIP_WIDTH * this.scale);
-		List<String> lines = DescriptionElement.wrap(text, module.getDescription(), maxWidth);
+		List<String> lines = DescriptionElement.wrap(text, module.displayDescription(), maxWidth);
 		int lineHeight = text.lineHeight() + 1;
 		int width = lines.stream().mapToInt(text::width).max().orElse(0) + 8;
 		int height = lines.size() * lineHeight + 6;
@@ -528,6 +556,9 @@ public class ClickGuiScreen extends Screen {
 				ExordiumNotice.mouseClicked(event.x(), event.y(), event.button());
 				return true;
 			}
+			if (event.button() == 0 && TOP_BAR.tab() == Tab.MODULES && TOP_BAR.tabAt(event.x(), event.y()) == Tab.MODULES) {
+				back();
+			}
 			if (TOP_BAR.mouseClicked(event.x(), event.y(), event.button())) {
 				return true;
 			}
@@ -535,8 +566,8 @@ public class ClickGuiScreen extends Screen {
 			for (int i = view.size() - 1; i >= 0; i--) {
 				Panel panel = view.get(i);
 				if (panel.mouseClicked(event.x(), event.y(), event.button(), this.scale)) {
-					if (view == MODULE_VIEW && MODULE_VIEW.remove(panel)) {
-						MODULE_VIEW.add(panel);
+					if ((view == MODULE_VIEW || view == SETTINGS_VIEW) && view.remove(panel)) {
+						view.add(panel);
 					}
 					return true;
 				}
@@ -578,6 +609,9 @@ public class ClickGuiScreen extends Screen {
 		}
 		if (FraydClient.isMenuKey(event)) {
 			onClose();
+			return true;
+		}
+		if (event.key() == GLFW.GLFW_KEY_ESCAPE && back()) {
 			return true;
 		}
 		if (NumberElement.handleKey(event.key())) {

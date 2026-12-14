@@ -5,6 +5,6 @@ import com.dev.client.module.Module;
 
 public class UiMove extends Module {
 	public UiMove() {
-		super("UI Move", Category.CLIENT, "Lets you keep walking with the Frayd menu open.");
+		super("Client Ui Move", Category.CLIENT, "Lets you keep walking with the Frayd menu open.");
 	}
 }

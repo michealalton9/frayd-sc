@@ -1,9 +1,7 @@
 package com.dev.client.module.movement;
 
-import com.dev.client.gui.ClickGuiScreen;
-import com.dev.client.gui.ListPickerScreen;
+import com.dev.client.gui.FraydScreens;
 import com.dev.client.hook.Access;
-import com.dev.client.hud.HudEditorScreen;
 import com.dev.client.module.Category;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
@@ -85,7 +83,7 @@ public class AutoBridger extends Module {
 	private int heldKeys = UNKNOWN;
 
 	public AutoBridger() {
-		super("AutoBridger", Category.WORLD, "Bridges for you by faking real key presses and timings.");
+		super("AutoBridger", Category.PLAYER, "Bridges for you by faking real key presses and timings.");
 		this.shiftTime.visibleWhen(() -> this.mode.get() == Mode.DETECT_EDGE || this.mode.get() == Mode.DETECT_EDGE_LEGACY);
 		this.shiftTime.displayAs(seconds -> String.format("%.2f", seconds).replaceAll("0$", "") + "s");
 		this.interval.visibleWhen(() -> this.mode.get() == Mode.DELAY);
@@ -449,8 +447,7 @@ public class AutoBridger extends Module {
 	}
 
 	private static boolean paused(Minecraft mc) {
-		return mc.screen != null && !(mc.screen instanceof ClickGuiScreen || mc.screen instanceof ListPickerScreen<?>
-				|| mc.screen instanceof HudEditorScreen);
+		return FraydScreens.pausesAutomation(mc);
 	}
 
 	private boolean pressedMovementKey(Minecraft mc) {

@@ -7,8 +7,10 @@ import com.dev.client.setting.ColorSetting;
 import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.NumberSetting;
 import com.dev.client.setting.Setting;
+import com.dev.client.setting.TextSetting;
 import com.dev.client.text.FontWeight;
 import com.dev.client.text.FraydFont;
+import com.dev.client.text.Language;
 
 import java.util.List;
 
@@ -43,6 +45,7 @@ public final class HudSettings {
 	public static final BooleanSetting CUSTOM_THEME_COLOR = new BooleanSetting("Custom Theme Color", false);
 	public static final BooleanSetting BYPASS = new BooleanSetting("Bypass", true);
 	public static final BooleanSetting SHOW_STUB = new BooleanSetting("Show Stub", false);
+	public static final TextSetting WOLFRAM_KEY = new TextSetting("Wolfram Key", "", 64).notSaved();
 	public static final ColorSetting ACCENT_COLOR = new ColorSetting("Accent Color", UiStyle.FRAYD.accent(Theme.MOCHA));
 	public static final ColorSetting ENABLED_COLOR = new ColorSetting("Enabled Color", UiStyle.FRAYD.enabled(Theme.MOCHA));
 	public static final ColorSetting DISABLED_COLOR = new ColorSetting("Disabled Color", UiStyle.FRAYD.disabled(Theme.MOCHA));
@@ -60,18 +63,27 @@ public final class HudSettings {
 	public static final BooleanSetting TPS_HUD = new BooleanSetting("TPS HUD", true);
 	public static final BooleanSetting PING_HUD = new BooleanSetting("Ping HUD", true);
 	public static final BooleanSetting SPEED_HUD = new BooleanSetting("Speed HUD", false);
+	public static final BooleanSetting CURRENT_COORDS_HUD = new BooleanSetting("Current Cords HUD", false);
 	public static final BooleanSetting NETHER_COORDS_HUD = new BooleanSetting("Nether Cords HUD", false);
 	public static final BooleanSetting LOOK_DIRECTION_HUD = new BooleanSetting("Look Direction HUD", false);
+	public static final BooleanSetting SPECTATOR_LIST_HUD = new BooleanSetting("Spectator List HUD", true);
+	public static final BooleanSetting POTION_HUD = new BooleanSetting("Potion HUD", false);
+	public static final BooleanSetting ARMOR_HUD = new BooleanSetting("Armor HUD", false);
+
+	public static final EnumSetting<Language> LANGUAGE = new EnumSetting<>("Language", Language.AMERICAN_ENGLISH);
+	public static final BooleanSetting HIDE_COORDINATES = new BooleanSetting("Hide Coordinates", false);
 
 	public static final List<Setting<?>> CLIENT_UI = List.of(
 			CLIENT_UI_SCALE, BACKGROUND_TRANSPARENCY, CUSTOM_FONT, FONT, FONT_THICKNESS, NOTIFICATIONS, THEME, UI_STYLE, CUSTOM_THEME_COLOR,
-			ACCENT_COLOR, ENABLED_COLOR, DISABLED_COLOR, MODULE_BACKGROUND, BUTTON_COLOR, BYPASS, SHOW_STUB, LAST_UI_STYLE);
+			ACCENT_COLOR, ENABLED_COLOR, DISABLED_COLOR, MODULE_BACKGROUND, BUTTON_COLOR, BYPASS, SHOW_STUB, LAST_UI_STYLE, LANGUAGE, HIDE_COORDINATES);
 
 	public static final List<Setting<?>> ON_SCREEN_HUD = List.of(
 			MODULE_HUD, HUD_SCALE, CUSTOM_HUD_FONT, HUD_FONT, HUD_FONT_THICKNESS, STACK_SORT, HUD_COLOR,
-			FPS_HUD, TPS_HUD, PING_HUD, SPEED_HUD, NETHER_COORDS_HUD, LOOK_DIRECTION_HUD);
+			FPS_HUD, TPS_HUD, PING_HUD, SPEED_HUD, CURRENT_COORDS_HUD, NETHER_COORDS_HUD, LOOK_DIRECTION_HUD, SPECTATOR_LIST_HUD, POTION_HUD, ARMOR_HUD);
 
 	static {
+		CLIENT_UI.forEach(setting -> setting.setOwner("Client"));
+		ON_SCREEN_HUD.forEach(setting -> setting.setOwner("HUD"));
 		FONT.activeWhen(CUSTOM_FONT::get);
 		FONT_THICKNESS.activeWhen(CUSTOM_FONT::get);
 		HUD_FONT.activeWhen(CUSTOM_HUD_FONT::get);

@@ -27,14 +27,15 @@ public class SafeWalk extends Module {
 	}
 
 	public boolean stopsAtEdges() {
-		return isEnabled() && this.mode.get() == Mode.FULL_STOP && !ModuleManager.get(AutoBridger.class).isEnabled();
+		return isEnabled() && this.mode.get() == Mode.FULL_STOP && !ModuleManager.get(AutoBridger.class).isEnabled()
+				&& !ModuleManager.get(AutoMove.class).isDriving();
 	}
 
 	public Input input(Input keys, Vec2 moveVector) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (!isEnabled() || this.mode.get() != Mode.CROUCH || player == null || mc.level == null || !player.onGround()
-				|| player.getAbilities().flying || ModuleManager.get(AutoBridger.class).isEnabled()) {
+				|| player.getAbilities().flying || ModuleManager.get(AutoBridger.class).isEnabled() || ModuleManager.get(AutoMove.class).isDriving()) {
 			this.crouching = false;
 			return keys;
 		}

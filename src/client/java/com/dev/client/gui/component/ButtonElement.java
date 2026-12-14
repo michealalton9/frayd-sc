@@ -2,6 +2,7 @@ package com.dev.client.gui.component;
 
 import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -26,8 +27,8 @@ public class ButtonElement extends GuiElement {
 	public void render(GuiGraphics graphics, TextRenderer text, Palette palette, int x, int y, int width, int mouseX, int mouseY) {
 		boolean hovered = isOver(x + INSET, y + 2, width - INSET * 2, HEIGHT - 4, mouseX, mouseY);
 		Draw.roundedRect(graphics, x + INSET, y + 2, width - INSET * 2, HEIGHT - 4, hovered ? palette.buttonHover() : palette.button());
-		int textX = x + (width - text.width(this.label)) / 2;
-		text.draw(graphics, this.label, textX, textY(text, y + 2, HEIGHT - 4), hovered ? palette.accent() : palette.text(), false);
+		int textX = x + (width - text.width(Lang.get(this.label))) / 2;
+		text.draw(graphics, Lang.get(this.label), textX, textY(text, y + 2, HEIGHT - 4), hovered ? palette.accent() : palette.text(), false);
 	}
 
 	@Override

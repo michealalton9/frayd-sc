@@ -27,6 +27,14 @@ public class EspLook {
 	private final List<Setting<?>> settings;
 
 	public EspLook(int color, boolean blocks) {
+		this(color, blocks ? Kind.BLOCKS : Kind.ENTITIES);
+	}
+
+	public static EspLook plain(int color) {
+		return new EspLook(color, Kind.PLAIN);
+	}
+
+	private EspLook(int color, Kind kind) {
 		this.tracerColor = new ColorSetting("Tracer Color", color | 0xFF000000).opaque();
 		this.lineColor = new ColorSetting("Line Color", color | 0xFF000000).opaque();
 		this.fillColor = new ColorSetting("Fill Color", color | 0xFF000000).opaque();
@@ -43,12 +51,13 @@ public class EspLook {
 		List<Setting<?>> settings = new ArrayList<>(List.of(new HeaderSetting("Tracer"), this.tracer, this.tracerColor, this.tracerThickness,
 				this.tracerTransparency, new HeaderSetting("Outline"), this.outline, this.lineColor, this.lineTransparency, this.lineWidth,
 				new HeaderSetting("Fill"), this.fill, this.fillColor, this.fillTransparency));
-		if (blocks) {
+		if (kind == Kind.BLOCKS) {
 			settings.addAll(List.of(new HeaderSetting("Search"), this.searchRadius, this.antiCrash));
-		} else {
+		} else if (kind == Kind.ENTITIES) {
 			settings.addAll(List.of(new HeaderSetting("Health"), this.healthTag, this.healthScale,
 					new HeaderSetting("Visibility"), this.throughWalls, this.showInvisible));
 		}
+		settings.forEach(setting -> setting.setOwner("ESP Look"));
 		this.settings = List.copyOf(settings);
 	}
 
@@ -112,6 +121,17 @@ public class EspLook {
 		return withTransparency(this.fillColor.get(), this.fillTransparency.get());
 	}
 
+	public int rgb() {
+		return this.lineColor.get() & 0xFFFFFF;
+	}
+
+	public void setRgb(int rgb) {
+		int color = 0xFF000000 | rgb & 0xFFFFFF;
+		this.tracerColor.set(color);
+		this.lineColor.set(color);
+		this.fillColor.set(color);
+	}
+
 	public JsonObject toJson() {
 		JsonObject json = new JsonObject();
 		for (Setting<?> setting : this.settings) {
@@ -129,6 +149,12 @@ public class EspLook {
 				setting.fromJson(value);
 			}
 		}
+	}
+
+	private enum Kind {
+		BLOCKS,
+		ENTITIES,
+		PLAIN
 	}
 
 	private static int withTransparency(int color, double percent) {

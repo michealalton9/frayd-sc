@@ -66,7 +66,7 @@ public class AirPlace extends Module {
 	private final NumberSetting range = register(new NumberSetting("Range", 5, 0, 6, 0.1, " blocks"));
 
 	public AirPlace() {
-		super("AirPlace", Category.WORLD, "Places a block where your crosshair is pointing, even in mid-air.");
+		super("AirPlace", Category.PLAYER, "Places a block where your crosshair is pointing, even in mid-air.");
 		this.shapeMode.visibleWhen(this.render::get);
 		this.sideColor.visibleWhen(() -> this.render.get() && this.shapeMode.get() != ShapeMode.LINES);
 		this.lineColor.visibleWhen(() -> this.render.get() && this.shapeMode.get() != ShapeMode.SIDES);

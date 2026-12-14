@@ -16,7 +16,7 @@ public final class WorldLines {
 		box(lines, pose, camera, box, color, LINE_WIDTH);
 	}
 
-	static void box(VertexConsumer lines, PoseStack.Pose pose, Vec3 camera, AABB box, int color, float width) {
+	public static void box(VertexConsumer lines, PoseStack.Pose pose, Vec3 camera, AABB box, int color, float width) {
 		Vec3[] corners = corners(box);
 		for (int i = 0; i < 8; i++) {
 			for (int bit = 1; bit < 8; bit <<= 1) {
@@ -35,6 +35,14 @@ public final class WorldLines {
 		quad(quads, pose, camera, c[4], c[5], c[7], c[6], color);
 		quad(quads, pose, camera, c[0], c[4], c[6], c[2], color);
 		quad(quads, pose, camera, c[1], c[3], c[7], c[5], color);
+	}
+
+	public static void segment(VertexConsumer lines, PoseStack.Pose pose, Vec3 camera, Vec3 from, Vec3 to, int color) {
+		line(lines, pose, camera, from, to, color);
+	}
+
+	public static void segment(VertexConsumer lines, PoseStack.Pose pose, Vec3 camera, Vec3 from, Vec3 to, int color, float width) {
+		line(lines, pose, camera, from, to, color, width);
 	}
 
 	static void line(VertexConsumer lines, PoseStack.Pose pose, Vec3 camera, Vec3 from, Vec3 to, int color) {

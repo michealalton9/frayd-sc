@@ -5,28 +5,46 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class EspListSetting<T> extends RegistryListSetting<T> {
+	private static final int HUE_TRIES = 32;
+	private static final Random RANDOM = new Random();
+
 	private final Map<T, Entry> entries = new HashMap<>();
 	private final int color;
 	private final EspLook defaultLook;
-	private final boolean blocks;
+	private final IntFunction<EspLook> looks;
 	private BooleanSupplier whitelist = () -> true;
+	private boolean randomColors;
 
 	public EspListSetting(String name, Registry<T> registry, Predicate<T> allowed, Set<T> defaults, int color, boolean blocks) {
+		this(name, registry, allowed, defaults, color, value -> new EspLook(value, blocks));
+	}
+
+	public EspListSetting(String name, Registry<T> registry, Predicate<T> allowed, Set<T> defaults, int color, IntFunction<EspLook> looks) {
 		super(name, registry, allowed, defaults);
 		this.color = color;
-		this.blocks = blocks;
-		this.defaultLook = new EspLook(color, blocks);
+		this.looks = looks;
+		this.defaultLook = looks.apply(color);
 		sync();
+	}
+
+	public EspListSetting<T> randomColors() {
+		this.randomColors = true;
+		return this;
 	}
 
 	public EspListSetting<T> whitelistWhen(BooleanSupplier whitelist) {
@@ -78,8 +96,54 @@ public class EspListSetting<T> extends RegistryListSetting<T> {
 	private void sync() {
 		this.entries.keySet().retainAll(get());
 		for (T value : get()) {
-			this.entries.computeIfAbsent(value, key -> new Entry(true, new EspLook(this.color, this.blocks)));
+			if (!this.entries.containsKey(value)) {
+				this.entries.put(value, new Entry(true, this.looks.apply(this.randomColors ? distinctColor() : this.color)));
+			}
 		}
+	}
+
+	private int distinctColor() {
+		List<Float> used = new ArrayList<>();
+		for (Entry entry : this.entries.values()) {
+			used.add(hue(entry.look.rgb()));
+		}
+		float best = RANDOM.nextFloat();
+		float bestGap = -1.0F;
+		for (int i = 0; i < HUE_TRIES; i++) {
+			float hue = RANDOM.nextFloat();
+			float gap = 1.0F;
+			for (float other : used) {
+				float distance = Math.abs(hue - other);
+				gap = Math.min(gap, Math.min(distance, 1.0F - distance));
+			}
+			if (gap > bestGap) {
+				bestGap = gap;
+				best = hue;
+			}
+		}
+		return Mth.hsvToRgb(best, 0.7F + RANDOM.nextFloat() * 0.25F, 0.9F + RANDOM.nextFloat() * 0.1F);
+	}
+
+	private static float hue(int rgb) {
+		float red = (rgb >> 16 & 0xFF) / 255.0F;
+		float green = (rgb >> 8 & 0xFF) / 255.0F;
+		float blue = (rgb & 0xFF) / 255.0F;
+		float max = Math.max(red, Math.max(green, blue));
+		float min = Math.min(red, Math.min(green, blue));
+		float delta = max - min;
+		if (delta <= 0.0F) {
+			return 0.0F;
+		}
+		float hue;
+		if (max == red) {
+			hue = ((green - blue) / delta) % 6.0F;
+		} else if (max == green) {
+			hue = (blue - red) / delta + 2.0F;
+		} else {
+			hue = (red - green) / delta + 4.0F;
+		}
+		hue /= 6.0F;
+		return hue < 0.0F ? hue + 1.0F : hue;
 	}
 
 	@Override

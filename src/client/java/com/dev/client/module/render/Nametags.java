@@ -177,7 +177,11 @@ public class Nametags extends Module {
 
 	private void renderItem(GuiGraphics graphics, TextRenderer text, ItemStack stack) {
 		if (!stack.isEmpty()) {
-			drawLine(graphics, text, List.of(new Part(stack.getHoverName().getString(), this.nameColor.get())));
+			String name = stack.getHoverName().getString();
+			if (stack.getCount() > 1) {
+				name += " (" + stack.getCount() + ")";
+			}
+			drawLine(graphics, text, List.of(new Part(name, this.nameColor.get())));
 		}
 	}
 

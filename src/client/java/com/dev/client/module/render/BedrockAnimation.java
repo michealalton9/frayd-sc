@@ -37,7 +37,7 @@ final class BedrockAnimation {
 			try {
 				return load(mc, id);
 			} catch (Exception e) {
-				Frayd.LOGGER.warn("Could not load the Kill Effects animation {}", id, e);
+				Frayd.LOGGER.warn("Could not load the animation {}", id, e);
 				return null;
 			}
 		});

@@ -5,6 +5,7 @@ import com.dev.client.module.Category;
 import com.dev.client.module.Module;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.movement.AutoJump;
+import com.dev.client.module.other.NotMyFriendlies;
 import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.NumberSetting;
@@ -12,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -19,15 +21,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Random;
 
 public class AutoAttack extends Module {
 	private static final double SHIELD_OVERHEAD_RADIUS = 0.5;
+	private static final float CRIT_CHARGE = 0.9F;
 
 	private final EnumSetting<Mode> mode = register(new EnumSetting<>("Mode", Mode.WEAPON));
+	private final BooleanSetting alwaysHit = register(new BooleanSetting("Always Hit", false));
 	private final EnumSetting<Delay> delay = register(new EnumSetting<>("Delay", Delay.ITEM_DELAY));
 	private final BooleanSetting str = register(new BooleanSetting("STR", true));
 	private final NumberSetting strMin = register(new NumberSetting("STR Min", 1, 1, 3, 1, " ticks"));
@@ -94,6 +100,46 @@ public class AutoAttack extends Module {
 		if (player.isSpectator() || player.isUsingItem()) {
 			return;
 		}
+		HitResult saved = mc.hitResult;
+		EntityHitResult forced = this.alwaysHit.get() ? forcedHit(mc, player) : null;
+		if (forced == null) {
+			run(mc, player);
+			return;
+		}
+		mc.hitResult = forced;
+		try {
+			run(mc, player);
+		} finally {
+			mc.hitResult = saved;
+		}
+	}
+
+	private static EntityHitResult forcedHit(Minecraft mc, LocalPlayer player) {
+		if (mc.hitResult instanceof EntityHitResult hit && isTarget(player, hit.getEntity())) {
+			return null;
+		}
+		Vec3 eyes = player.getEyePosition();
+		double range = player.entityInteractionRange() + 1.0;
+		LivingEntity best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (LivingEntity entity : mc.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
+				e -> e != player && isTarget(player, e) && player.isWithinEntityInteractionRange(e, 0.0))) {
+			double distance = entity.getBoundingBox().distanceToSqr(eyes);
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				best = entity;
+			}
+		}
+		if (best == null) {
+			return null;
+		}
+		AABB box = best.getBoundingBox();
+		Vec3 point = new Vec3(Mth.clamp(eyes.x, box.minX, box.maxX), Mth.clamp(eyes.y, box.minY, box.maxY),
+				Mth.clamp(eyes.z, box.minZ, box.maxZ));
+		return new EntityHitResult(best, point);
+	}
+
+	private void run(Minecraft mc, LocalPlayer player) {
 		if (!this.maceDive.get()) {
 			this.dive.reset();
 		} else if (this.dive.tick(mc, player, new MaceDive.Options(this.prepRange.get(), this.shieldMode.get(), this.safeMode.get(),
@@ -143,7 +189,7 @@ public class AutoAttack extends Module {
 			}
 		}
 		if (cooldownAllows(player)) {
-			if (this.critsOnly.get() || critChain()) {
+			if (canCrit(player)) {
 				dropSprint(player);
 			}
 			if (!ModuleManager.get(AttributeSwap.class).onAutoAttackHit(mc)) {
@@ -157,23 +203,24 @@ public class AutoAttack extends Module {
 		if (player.getMainHandItem().is(Items.MACE) && MaceItem.canSmashAttack(player)) {
 			return true;
 		}
-		if (critChain() && this.delay.get() == Delay.ITEM_DELAY) {
-			if (canCrit(player)) {
-				this.strWait = -1;
-				return true;
-			}
-			if (!player.onGround() || ModuleManager.get(AutoJump.class).jumpsNext() || this.critsOnly.get()) {
+		if (this.delay.get() == Delay.NO_DELAY) {
+			if (this.critsOnly.get() && !canCrit(player)) {
 				return false;
 			}
-		}
-		if (this.critsOnly.get() && !canCrit(player)) {
-			return false;
-		}
-		if (this.delay.get() == Delay.NO_DELAY) {
 			return !this.str.get() || clickDue();
 		}
-		if (player.getAttackStrengthScale(0.5F) < 1.0F) {
+		if (player.getAttackStrengthScale(0.5F) <= CRIT_CHARGE) {
 			this.strWait = -1;
+			return false;
+		}
+		if (canCrit(player)) {
+			this.strWait = -1;
+			return true;
+		}
+		if (this.critsOnly.get() || awaitsCrit(player)) {
+			return false;
+		}
+		if (critChain() && ModuleManager.get(AutoJump.class).jumpsNext()) {
 			return false;
 		}
 		if (!this.str.get()) {
@@ -205,8 +252,20 @@ public class AutoAttack extends Module {
 		return true;
 	}
 
+	private static boolean awaitsCrit(LocalPlayer player) {
+		return !player.onGround()
+				&& player.fallDistance <= 0.0
+				&& player.getDeltaMovement().y > 0.0
+				&& !player.isFallFlying()
+				&& !player.onClimbable()
+				&& !player.isInWater()
+				&& !player.isMobilityRestricted()
+				&& !player.isPassenger()
+				&& !player.hasEffect(MobEffects.LEVITATION);
+	}
+
 	public static boolean canCrit(LocalPlayer player) {
-		return player.getAttackStrengthScale(0.5F) > 0.9F
+		return player.getAttackStrengthScale(0.5F) > CRIT_CHARGE
 				&& player.fallDistance > 0.0
 				&& !player.onGround()
 				&& !player.onClimbable()
@@ -275,7 +334,7 @@ public class AutoAttack extends Module {
 	}
 
 	static boolean isTarget(LocalPlayer player, Entity entity) {
-		if (!entity.isAlive() || player.isPassengerOfSameVehicle(entity)) {
+		if (!entity.isAlive() || player.isPassengerOfSameVehicle(entity) || NotMyFriendlies.isFriend(entity)) {
 			return false;
 		}
 		if (entity instanceof Player target) {

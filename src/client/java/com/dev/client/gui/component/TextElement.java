@@ -4,6 +4,7 @@ import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
 import com.dev.client.gui.Theme;
 import com.dev.client.setting.TextSetting;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.glfw.GLFW;
@@ -45,7 +46,7 @@ public class TextElement extends SettingElement implements TextFocus.Target {
 		this.textLeft = this.boxX + 4;
 		String full = typing ? this.editor.text() : this.setting.get();
 		if (full.isEmpty() && !typing) {
-			text.draw(graphics, "Type here...", this.textLeft, textY, palette.overlay0(), false);
+			text.draw(graphics, Lang.get("Type here..."), this.textLeft, textY, palette.overlay0(), false);
 			return;
 		}
 		if (typing && this.selecting) {

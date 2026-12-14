@@ -19,6 +19,11 @@ public class MinecraftMixin {
 		return PlayerHooks.startAttack(mc);
 	}
 
+	@WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
+	private void frayd$accuratePlace(Minecraft mc, Operation<Void> original) {
+		PlayerHooks.useItemKey(mc);
+	}
+
 	@Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;pick(F)V", shift = At.Shift.AFTER))
 	private void frayd$autoBridge(CallbackInfo info) {
 		PlayerHooks.afterPick((Minecraft) (Object) this);

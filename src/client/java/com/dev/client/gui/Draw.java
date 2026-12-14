@@ -22,6 +22,7 @@ public final class Draw {
 	private static final float MIN_STROKE_PIXELS = 1.3F;
 
 	private static final Glyph CHEVRON_RIGHT = new Glyph("chevron_right", 3, 5, STROKE, 0.5F, 0.5F, 2.5F, 2.5F, 2.5F, 2.5F, 0.5F, 4.5F);
+	private static final Glyph CHEVRON_LEFT = new Glyph("chevron_left", 3, 5, STROKE, 2.5F, 0.5F, 0.5F, 2.5F, 0.5F, 2.5F, 2.5F, 4.5F);
 	private static final Glyph CHEVRON_UP = new Glyph("chevron_up", 5, 3, STROKE, 0.5F, 2.5F, 2.5F, 0.5F, 2.5F, 0.5F, 4.5F, 2.5F);
 	private static final Glyph CHEVRON_DOWN = new Glyph("chevron_down", 5, 3, STROKE, 0.5F, 0.5F, 2.5F, 2.5F, 2.5F, 2.5F, 4.5F, 0.5F);
 	private static final Glyph MENU_DOTS = new Glyph("menu_dots", 3, 5, DOT_STROKE, 1.5F, 0.5F, 1.5F, 0.5F, 1.5F, 2.5F, 1.5F, 2.5F, 1.5F, 4.5F, 1.5F, 4.5F);
@@ -120,6 +121,10 @@ public final class Draw {
 
 	public static void chevronRight(GuiGraphics graphics, int x, int y, int color) {
 		glyph(graphics, CHEVRON_RIGHT, x, y, color);
+	}
+
+	public static void chevronLeft(GuiGraphics graphics, int x, int y, int color) {
+		glyph(graphics, CHEVRON_LEFT, x, y, color);
 	}
 
 	public static void chevronVertical(GuiGraphics graphics, int x, int y, boolean up, int color) {

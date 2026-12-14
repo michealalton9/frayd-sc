@@ -5,6 +5,6 @@ import com.dev.client.module.Module;
 
 public class AutoArmor extends Module {
 	public AutoArmor() {
-		super("Auto Armor", Category.COMBAT, "Coming soon.");
+		super("AutoArmor", Category.COMBAT, "Coming soon.");
 	}
 }

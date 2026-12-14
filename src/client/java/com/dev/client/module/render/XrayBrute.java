@@ -57,6 +57,7 @@ public class XrayBrute extends Module {
 	private CompletableFuture<SeedWorld> world;
 	private Long seed;
 	private boolean autoCheck;
+	private int seedVersion = -1;
 
 	public XrayBrute() {
 		super("Xray (Brute)", Category.WORLD, "Hides every block and shows where ores really generate, worked out from the world's seed.");
@@ -114,6 +115,23 @@ public class XrayBrute extends Module {
 		}
 	}
 
+	private void syncSeed(Minecraft mc) {
+		if (BruteSeeds.version() == this.seedVersion) {
+			return;
+		}
+		this.seedVersion = BruteSeeds.version();
+		String server = BruteSeeds.server(mc);
+		String saved = server != null ? BruteSeeds.get(server) : null;
+		if (saved == null || saved.equals(this.seedText.get().strip())) {
+			return;
+		}
+		this.seedText.set(saved);
+		OptionalLong parsed = WorldOptions.parseSeed(saved);
+		this.seed = parsed.isPresent() ? parsed.getAsLong() : null;
+		closeWorld();
+		this.autoCheck = this.seed != null;
+	}
+
 	private void calculate() {
 		Minecraft mc = Minecraft.getInstance();
 		OptionalLong parsed = WorldOptions.parseSeed(this.seedText.get());
@@ -124,6 +142,7 @@ public class XrayBrute extends Module {
 		String server = BruteSeeds.server(mc);
 		if (server != null) {
 			BruteSeeds.put(server, this.seedText.get().strip());
+			this.seedVersion = BruteSeeds.version();
 		}
 		this.seed = parsed.getAsLong();
 		closeWorld();
@@ -161,6 +180,7 @@ public class XrayBrute extends Module {
 	}
 
 	public void tick(Minecraft mc) {
+		syncSeed(mc);
 		if (!isEnabled() || mc.level == null || mc.player == null || this.seed == null) {
 			return;
 		}

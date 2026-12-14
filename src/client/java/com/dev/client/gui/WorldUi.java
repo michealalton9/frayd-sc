@@ -358,7 +358,7 @@ public final class WorldUi {
 			return true;
 		}
 		if (event.key() == GLFW.GLFW_KEY_ESCAPE || FraydClient.isMenuKey(event)) {
-			if (action == GLFW.GLFW_PRESS) {
+			if (action == GLFW.GLFW_PRESS && (FraydClient.isMenuKey(event) || !ClickGuiScreen.back())) {
 				close();
 			}
 			return true;

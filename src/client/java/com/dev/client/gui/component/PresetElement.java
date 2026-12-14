@@ -1,10 +1,11 @@
 package com.dev.client.gui.component;
 
-import com.dev.client.config.Presets;
 import com.dev.client.config.Presets.Preset;
+import com.dev.client.config.Presets;
 import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
 import com.dev.client.gui.Theme;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -77,11 +78,11 @@ public class PresetElement extends GuiElement {
 		int buttonWidth = (right - left - BUTTON_GAP * 2) / 3;
 		int updateX = left + buttonWidth + BUTTON_GAP;
 		int deleteX = updateX + buttonWidth + BUTTON_GAP;
-		this.apply.render(graphics, buttonText, palette, now - this.appliedAt < DONE_MILLIS ? "Applied!" : "Apply",
+		this.apply.render(graphics, buttonText, palette, now - this.appliedAt < DONE_MILLIS ? Lang.get("Applied!") : Lang.get("Apply"),
 				palette.text(), left, buttonY, buttonWidth, BUTTON_HEIGHT, mouseX, mouseY);
-		this.update.render(graphics, buttonText, palette, now - this.updatedAt < DONE_MILLIS ? "Updated!" : "Update",
+		this.update.render(graphics, buttonText, palette, now - this.updatedAt < DONE_MILLIS ? Lang.get("Updated!") : Lang.get("Update"),
 				palette.text(), updateX, buttonY, buttonWidth, BUTTON_HEIGHT, mouseX, mouseY);
-		this.delete.render(graphics, buttonText, palette, DELETE_LABELS[this.deleteStage],
+		this.delete.render(graphics, buttonText, palette, Lang.get(DELETE_LABELS[this.deleteStage]),
 				this.deleteStage == 0 ? palette.text() : DANGER, deleteX, buttonY, right - deleteX, BUTTON_HEIGHT, mouseX, mouseY);
 	}
 
@@ -89,7 +90,7 @@ public class PresetElement extends GuiElement {
 		if (status == Presets.Status.NONE) {
 			return 0;
 		}
-		String label = status == Presets.Status.ACTIVE ? "ACTIVE" : "MODIFIED";
+		String label = Lang.get(status == Presets.Status.ACTIVE ? "ACTIVE" : "MODIFIED");
 		int color = status == Presets.Status.ACTIVE ? palette.accent() : palette.disabled();
 		TextRenderer tag = text.scaled(TAG_SCALE);
 		int width = tag.width(label) + 6;
@@ -101,7 +102,7 @@ public class PresetElement extends GuiElement {
 
 	private String subtitle(long now) {
 		int on = this.preset.modulesOn();
-		String modules = on + (on == 1 ? " module on" : " modules on");
+		String modules = on + " " + Lang.get(on == 1 ? "module on" : "modules on");
 		long savedAt = this.preset.savedAt();
 		return savedAt <= 0 ? modules : modules + " · " + age(now - savedAt);
 	}
@@ -109,18 +110,18 @@ public class PresetElement extends GuiElement {
 	private static String age(long millis) {
 		long days = millis / DAY_MILLIS;
 		if (days < 1) {
-			return "today";
+			return Lang.get("today");
 		}
 		if (days < 2) {
-			return "yesterday";
+			return Lang.get("yesterday");
 		}
 		if (days < 14) {
-			return days + " days ago";
+			return days + " " + Lang.get("days ago");
 		}
 		if (days < 60) {
-			return days / 7 + " weeks ago";
+			return days / 7 + " " + Lang.get("weeks ago");
 		}
-		return days / 30 + " months ago";
+		return days / 30 + " " + Lang.get("months ago");
 	}
 
 	@Override

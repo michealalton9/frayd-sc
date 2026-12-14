@@ -3,6 +3,7 @@ package com.dev.client.gui.component;
 import com.dev.client.config.Presets;
 import com.dev.client.gui.Draw;
 import com.dev.client.gui.Palette;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.glfw.GLFW;
@@ -40,7 +41,7 @@ public class PresetNameElement extends GuiElement implements TextFocus.Target {
 		int textY = top + (FIELD_HEIGHT - fieldText.lineHeight()) / 2 + 1;
 		int room = this.fieldWidth - 12;
 		if (this.name.isEmpty() && !active) {
-			fieldText.draw(graphics, "Name a new preset...", this.fieldX + 6, textY, palette.overlay0(), false);
+			fieldText.draw(graphics, Lang.get("Name a new preset..."), this.fieldX + 6, textY, palette.overlay0(), false);
 		} else {
 			String shown = this.name;
 			while (!shown.isEmpty() && fieldText.width(shown) > room) {

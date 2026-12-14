@@ -3,6 +3,7 @@ package com.dev.client.gui.component;
 import com.dev.client.gui.ListPickerScreen;
 import com.dev.client.gui.Palette;
 import com.dev.client.setting.RegistryListSetting;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,7 +28,7 @@ public class ListElement extends SettingElement {
 	public boolean mouseClicked(int x, int y, int width, double mouseX, double mouseY, int button) {
 		if (button == 0 && isOver(x, y, width, HEIGHT, mouseX, mouseY)) {
 			Minecraft mc = Minecraft.getInstance();
-			mc.setScreen(picker(this.setting, "Choose " + this.setting.getName(), mc.screen));
+			mc.setScreen(picker(this.setting, Lang.get("Choose") + " " + this.setting.displayName(), mc.screen));
 			return true;
 		}
 		return false;

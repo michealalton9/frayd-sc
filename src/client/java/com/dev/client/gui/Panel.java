@@ -12,6 +12,7 @@ public class Panel {
 	public static final int HEADER_HEIGHT = 16;
 	private static final int FOOTER_HEIGHT = 3;
 	private static final int PADDING = 7;
+	private static final int BACK_WIDTH = 8;
 	private static final int BOTTOM_MARGIN = 4;
 	private static final int SCROLL_STEP = 20;
 	private static final int SCROLLBAR_WIDTH = 2;
@@ -23,6 +24,7 @@ public class Panel {
 	private final List<? extends GuiElement> elements;
 	private Supplier<String> subtitle;
 	private Runnable closeAction;
+	private Runnable backAction;
 	private boolean collapsible = true;
 	private int maxViewHeight = Integer.MAX_VALUE;
 	private boolean accentText;
@@ -55,6 +57,11 @@ public class Panel {
 
 	public Panel closeAction(Runnable closeAction) {
 		this.closeAction = closeAction;
+		return this;
+	}
+
+	public Panel backAction(Runnable backAction) {
+		this.backAction = backAction;
 		return this;
 	}
 
@@ -189,11 +196,18 @@ public class Panel {
 			right = subtitleX - 4;
 		}
 
+		int left = PADDING;
+		if (this.backAction != null) {
+			boolean backHovered = isOverBack(mouseX, mouseY);
+			Draw.chevronLeft(graphics, left - 1, controlY, window ? Theme.withAlpha(palette.crust(), backHovered ? 0xFF : 0xA0)
+					: backHovered ? palette.text() : palette.overlay0());
+			left += BACK_WIDTH;
+		}
 		String title = this.title.get();
-		int room = right - PADDING;
+		int room = right - left;
 		int titleWidth = text.width(title);
 		TextRenderer titleText = titleWidth > room ? text.scaled((float) room / titleWidth) : text;
-		titleText.draw(graphics, title, PADDING, (HEADER_HEIGHT - titleText.lineHeight()) / 2 + 1, titleColor, false);
+		titleText.draw(graphics, title, left, (HEADER_HEIGHT - titleText.lineHeight()) / 2 + 1, titleColor, false);
 	}
 
 	public boolean mouseClicked(double mouseX, double mouseY, int button, float scale) {
@@ -203,7 +217,9 @@ public class Panel {
 		double localX = (mouseX - this.x) / scale;
 		double localY = (mouseY - this.y) / scale;
 		if (localY < HEADER_HEIGHT) {
-			if (button == 0 && this.closeAction != null && isOverControl(localX, localY)) {
+			if (button == 0 && this.backAction != null && isOverBack(localX, localY)) {
+				this.backAction.run();
+			} else if (button == 0 && this.closeAction != null && isOverControl(localX, localY)) {
 				this.closeAction.run();
 			} else if (button == 0) {
 				this.dragging = true;
@@ -242,6 +258,10 @@ public class Panel {
 	public void mouseReleased() {
 		this.dragging = false;
 		this.elements.forEach(GuiElement::mouseReleased);
+	}
+
+	private boolean isOverBack(double localX, double localY) {
+		return localX >= 0 && localX < PADDING + BACK_WIDTH - 2 && localY >= 0 && localY < HEADER_HEIGHT;
 	}
 
 	private boolean isOverControl(double localX, double localY) {

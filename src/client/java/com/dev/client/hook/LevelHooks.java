@@ -3,8 +3,13 @@ package com.dev.client.hook;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.overheat.ArmsPass;
 import com.dev.client.module.overheat.Overheat;
+import com.dev.client.module.render.BaseFinder;
+import com.dev.client.module.render.DonutFinder;
+import com.dev.client.module.render.PlayerDiEsti;
+import com.dev.client.module.render.SusChunks;
 import com.dev.client.module.render.BlockEsp;
 import com.dev.client.module.render.BlockSelection;
+import com.dev.client.module.render.FunnyFlight;
 import com.dev.client.module.render.HitChams;
 import com.dev.client.module.render.KillEffects;
 import com.dev.client.module.render.NoRender;
@@ -40,6 +45,10 @@ public final class LevelHooks {
 	public static boolean afterSetBlock(boolean changed, Level level, BlockPos pos) {
 		if (changed && level instanceof ClientLevel clientLevel) {
 			ModuleManager.get(BlockEsp.class).onBlockChanged(clientLevel, pos, clientLevel.getBlockState(pos));
+			ModuleManager.get(BaseFinder.class).onBlockChanged(clientLevel, pos, clientLevel.getBlockState(pos));
+			ModuleManager.get(DonutFinder.class).onBlockChanged(clientLevel, pos, clientLevel.getBlockState(pos));
+			ModuleManager.get(SusChunks.class).onBlockChanged(clientLevel, pos, clientLevel.getBlockState(pos));
+			ModuleManager.get(PlayerDiEsti.class).onBlockChanged(clientLevel, pos, clientLevel.getBlockState(pos));
 		}
 		return changed;
 	}
@@ -64,6 +73,7 @@ public final class LevelHooks {
 	public static void beforeSubmitEntities(PoseStack poseStack, LevelRenderState levelState, SubmitNodeCollector collector) {
 		Minecraft mc = Minecraft.getInstance();
 		ArmsPass.takeFromWorld(mc, ModuleManager.get(Overheat.class), levelState);
+		FunnyFlight.beforeEntities(mc, levelState);
 		ModuleManager.get(HitChams.class).capture(mc, levelState);
 		ModuleManager.get(KillEffects.class).beforeEntities(mc, poseStack, levelState, collector);
 	}

@@ -6,7 +6,7 @@ import com.dev.client.setting.BooleanSetting;
 import com.dev.client.setting.NumberSetting;
 
 public class Reach extends Module {
-	private static final double MAX_EXTRA = 5.0;
+	private static final double MAX_EXTRA = 3.5;
 
 	private final BooleanSetting attackRange = register(new BooleanSetting("Attack Range", true));
 	private final NumberSetting extraAttackRange = register(new NumberSetting("Extra: Attack", 1, 0, MAX_EXTRA, 0.1, " blocks"));

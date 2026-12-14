@@ -1,5 +1,6 @@
 package com.dev.client.mixin;
 
+import com.dev.client.hook.HandHooks;
 import com.dev.client.hook.OverlayHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,16 @@ public class ScreenEffectRendererMixin {
 		if (OverlayHooks.hideFire()) {
 			info.cancel();
 		}
+	}
+
+	@Inject(method = "renderFire", at = @At("HEAD"))
+	private static void frayd$lowFire(PoseStack poseStack, MultiBufferSource bufferSource, TextureAtlasSprite sprite, CallbackInfo info) {
+		HandHooks.beforeFire(poseStack);
+	}
+
+	@Inject(method = "renderFire", at = @At("RETURN"))
+	private static void frayd$lowFireDone(PoseStack poseStack, MultiBufferSource bufferSource, TextureAtlasSprite sprite, CallbackInfo info) {
+		HandHooks.afterFire(poseStack);
 	}
 
 	@Inject(method = "renderWater", at = @At("HEAD"), cancellable = true)

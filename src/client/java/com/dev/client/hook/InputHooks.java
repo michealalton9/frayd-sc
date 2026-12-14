@@ -4,11 +4,16 @@ import com.dev.client.FraydClient;
 import com.dev.client.gui.WorldUi;
 import com.dev.client.inject.Injected;
 import com.dev.client.module.ModuleManager;
+import com.dev.client.module.movement.AntiAfk;
 import com.dev.client.module.movement.AutoBridger;
+import com.dev.client.module.movement.AutoMove;
+import com.dev.client.module.movement.Excavator;
 import com.dev.client.module.movement.AutoJump;
 import com.dev.client.module.movement.SafeWalk;
+import com.dev.client.module.movement.WTap;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.Freecam;
+import com.dev.client.module.render.StreamBypass;
 import com.dev.client.module.render.Zoom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.CharacterEvent;
@@ -27,6 +32,9 @@ public final class InputHooks {
 
 	public static boolean keyPress(long window, int action, KeyEvent event) {
 		Minecraft mc = Minecraft.getInstance();
+		if (action == GLFW.GLFW_PRESS && window == mc.getWindow().handle()) {
+			ModuleManager.get(StreamBypass.class).panicKey(event.key());
+		}
 		if (WorldUi.keyPress(mc, window, action, event)) {
 			return true;
 		}
@@ -64,7 +72,8 @@ public final class InputHooks {
 	}
 
 	public static void afterInputTick(KeyboardInput input) {
-		Input keys = ModuleManager.get(AutoBridger.class).input(input.keyPresses);
+		Input keys = ModuleManager.get(WTap.class).input(ModuleManager.get(AntiAfk.class).input(
+				ModuleManager.get(Excavator.class).input(ModuleManager.get(AutoMove.class).input(ModuleManager.get(AutoBridger.class).input(input.keyPresses)))));
 		if (keys != input.keyPresses) {
 			input.keyPresses = keys;
 			Access.setMoveVector(input, new Vec2(impulse(keys.left(), keys.right()), impulse(keys.forward(), keys.backward())).normalized());
@@ -72,7 +81,7 @@ public final class InputHooks {
 		input.keyPresses = ModuleManager.get(SafeWalk.class).input(input.keyPresses, Access.moveVector(input));
 		input.keyPresses = ModuleManager.get(AutoJump.class).input(input.keyPresses);
 		input.keyPresses = ModuleManager.get(Overheat.class).input(input.keyPresses);
-		if (ModuleManager.get(Freecam.class).isActive() && !ModuleManager.get(AutoBridger.class).isDriving()) {
+		if (ModuleManager.get(Freecam.class).isActive() && !ModuleManager.get(AutoBridger.class).isDriving() && !ModuleManager.get(AutoMove.class).isDriving()) {
 			input.keyPresses = Input.EMPTY;
 			Access.setMoveVector(input, Vec2.ZERO);
 		}

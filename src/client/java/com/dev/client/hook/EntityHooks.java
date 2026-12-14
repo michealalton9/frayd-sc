@@ -2,6 +2,8 @@ package com.dev.client.hook;
 
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.combat.Velocity;
+import com.dev.client.module.movement.BoatFly;
+import com.dev.client.module.movement.ElytraFly;
 import com.dev.client.module.other.NoFall;
 import com.dev.client.module.overheat.Overheat;
 import com.dev.client.module.render.EntityEsp;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.phys.Vec3;
 
 public final class EntityHooks {
@@ -68,8 +71,14 @@ public final class EntityHooks {
 		return mc != null && target == mc.player && ModuleManager.get(Velocity.class).stopsFishing();
 	}
 
+	public static void boatMove(AbstractBoat boat, MoverType type, Vec3 movement) {
+		Vec3 flown = ModuleManager.get(BoatFly.class).move(boat);
+		boat.move(type, flown != null ? flown : movement);
+	}
+
 	public static Vec3 backOffFromEdge(Entity entity, Vec3 movement, MoverType type) {
 		if (type == MoverType.SELF) {
+			movement = ModuleManager.get(ElytraFly.class).limit(entity, movement, type);
 			movement = ModuleManager.get(Overheat.class).scaleMovement(entity, movement);
 		}
 		return Access.maybeBackOffFromEdge(entity, movement, type);

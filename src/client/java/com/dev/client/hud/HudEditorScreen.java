@@ -5,6 +5,7 @@ import com.dev.client.gui.GridOverlay;
 import com.dev.client.gui.Palette;
 import com.dev.client.gui.Theme;
 import com.dev.client.overlay.OverlayRenderer;
+import com.dev.client.text.Lang;
 import com.dev.client.text.TextRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -47,7 +48,7 @@ public class HudEditorScreen extends Screen {
 
 		if (this.placed.isEmpty()) {
 			TextRenderer text = TextRenderer.gui();
-			String message = "No on-screen HUD enabled";
+			String message = Lang.get("No on-screen HUD enabled");
 			text.draw(graphics, message, (this.width - text.width(message)) / 2, this.height / 2, palette.subtext0(), false);
 			return;
 		}

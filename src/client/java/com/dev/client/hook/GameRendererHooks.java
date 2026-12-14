@@ -1,5 +1,9 @@
 package com.dev.client.hook;
 
+import com.dev.client.hud.CoordinateBlur;
+import com.dev.client.module.render.HandOutline;
+import com.dev.client.module.render.HandView;
+import com.dev.client.module.render.FullPlayerModels;
 import com.dev.client.gui.WorldUi;
 import com.dev.client.module.ModuleManager;
 import com.dev.client.module.overheat.ArmsPass;
@@ -20,6 +24,10 @@ import org.joml.Quaternionf;
 
 public final class GameRendererHooks {
 	private GameRendererHooks() {
+	}
+
+	public static void afterPick(float partialTick) {
+		ModuleManager.get(Freecam.class).pick(Minecraft.getInstance(), partialTick);
 	}
 
 	public static float screenWarp(float portal, float nausea) {
@@ -44,6 +52,9 @@ public final class GameRendererHooks {
 		OverlayRenderer.startFrame();
 		WorldBuffers.dropStale();
 		ItemHighlight.dropStale();
+		HandOutline.startFrame();
+		CoordinateBlur.startFrame();
+		ModuleManager.get(HandView.class).startFrame(Minecraft.getInstance());
 	}
 
 	public static void beginGui() {
@@ -58,6 +69,7 @@ public final class GameRendererHooks {
 	}
 
 	public static void beforeItemInHand(float partialTick, boolean sleeping, Matrix4f view) {
+		FullPlayerModels.restore();
 		ArmsPass.drawInHandPass(Minecraft.getInstance(), view);
 	}
 }

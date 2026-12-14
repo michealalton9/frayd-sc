@@ -8,7 +8,7 @@ import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 import org.joml.Matrix3x2f;
 
-record QuadsRenderState(Matrix3x2f pose, float[] points, int[] colors, ScreenRectangle bounds) implements GuiElementRenderState {
+public record QuadsRenderState(Matrix3x2f pose, float[] points, int[] colors, ScreenRectangle bounds) implements GuiElementRenderState {
 	@Override
 	public void buildVertices(VertexConsumer consumer) {
 		for (int i = 0; i < this.colors.length; i++) {

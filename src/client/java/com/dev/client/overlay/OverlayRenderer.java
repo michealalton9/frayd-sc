@@ -144,7 +144,7 @@ public final class OverlayRenderer {
 	}
 
 	private static void publish() {
-		if (readbackPending || !OverlayLink.isRunning()) {
+		if (readbackPending || !OverlayLink.isRunning() || Minecraft.getInstance().getOverlay() != null) {
 			return;
 		}
 		long now = System.nanoTime();

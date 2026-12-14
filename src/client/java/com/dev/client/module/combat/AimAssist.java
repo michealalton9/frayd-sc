@@ -3,6 +3,7 @@ package com.dev.client.module.combat;
 import com.dev.client.module.Category;
 import com.dev.client.module.Module;
 import com.dev.client.module.MouseSteps;
+import com.dev.client.module.other.NotMyFriendlies;
 import com.dev.client.setting.AimRegionSetting;
 import com.dev.client.setting.AimRegionSetting.Point;
 import com.dev.client.setting.BooleanSetting;
@@ -10,6 +11,7 @@ import com.dev.client.setting.EnumSetting;
 import com.dev.client.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -17,9 +19,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 public class AimAssist extends Module {
 	private static final double MAX_RATE = 12.0;
+	private static final double MIN_TARGET_HEIGHT = 1.0;
 	private static final double TURN_SCALE = 0.15;
 	private static final double MODEL_WIDTH_RATIO = 0.5;
 	private static final long MIN_SPOT_MILLIS = 600;
@@ -32,6 +36,7 @@ public class AimAssist extends Module {
 
 	private final BooleanSetting onlyWhileAiming = register(new BooleanSetting("Mouse Move Only", true));
 	private final BooleanSetting instantLook = register(new BooleanSetting("Instant Look", false));
+	private final BooleanSetting targetLastHit = register(new BooleanSetting("Target Last Hit", false));
 	private final NumberSetting speed = register(new NumberSetting("Speed", 25, 1, 100, 1, "%"));
 	private final NumberSetting searchAngle = register(new NumberSetting("Search Angle", 60, 1, 360, 1, "°"));
 	private final NumberSetting distance = register(new NumberSetting("Distance", 6, 1, 64, 1, " blocks"));
@@ -47,6 +52,7 @@ public class AimAssist extends Module {
 	private long spotUntil;
 	private final MouseSteps mouseSteps = new MouseSteps();
 	private long pausedUntil;
+	private UUID lastHit;
 
 	public AimAssist() {
 		super("AimAssist", Category.COMBAT, "Smoothly pulls your aim toward the nearest player, like a controller's aim assist.");
@@ -55,6 +61,21 @@ public class AimAssist extends Module {
 		this.speed.activeWhen(() -> !this.instantLook.get());
 		this.ridgedAim.activeWhen(() -> !this.instantLook.get());
 		this.ridgedness.activeWhen(() -> !this.instantLook.get());
+	}
+
+	@Override
+	protected void onDisable() {
+		this.lastHit = null;
+	}
+
+	public void onDamage(ClientboundDamageEventPacket packet) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!isEnabled() || mc.level == null || mc.player == null || packet.getSource(mc.level).getEntity() != mc.player) {
+			return;
+		}
+		if (mc.level.getEntity(packet.entityId()) instanceof Player target && target != mc.player) {
+			this.lastHit = target.getUUID();
+		}
 	}
 
 	public void apply(double frameTime, boolean aiming) {
@@ -162,8 +183,9 @@ public class AimAssist extends Module {
 		AABB area = player.getBoundingBox().inflate(range);
 		Player best = null;
 		double bestAngle = Double.MAX_VALUE;
+		Player locked = lockedTarget(mc);
 
-		for (Player entity : mc.level.getEntitiesOfClass(Player.class, area, e -> isValidTarget(player, e))) {
+		for (Player entity : mc.level.getEntitiesOfClass(Player.class, area, e -> isValidTarget(player, e) && (locked == null || e == locked))) {
 			Vec3 toTarget = point.locate(entity).subtract(eye);
 			if (toTarget.lengthSqr() > maxDistSqr) {
 				continue;
@@ -181,9 +203,23 @@ public class AimAssist extends Module {
 		return best;
 	}
 
+	private Player lockedTarget(Minecraft mc) {
+		if (!this.targetLastHit.get() || this.lastHit == null) {
+			return null;
+		}
+		Player target = mc.level.getPlayerByUUID(this.lastHit);
+		if (target == null || target.isDeadOrDying() || target.isRemoved()) {
+			this.lastHit = null;
+			return null;
+		}
+		return target;
+	}
+
 	private static boolean isValidTarget(LocalPlayer player, Player entity) {
 		return entity != player
+				&& (entity.getBoundingBox().getYsize() >= MIN_TARGET_HEIGHT || entity.isVisuallyCrawling())
 				&& entity.isAlive()
+				&& !NotMyFriendlies.isFriend(entity)
 				&& !entity.isSpectator()
 				&& !entity.isInvisible()
 				&& !player.isPassengerOfSameVehicle(entity);

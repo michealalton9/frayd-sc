@@ -5,6 +5,10 @@ import com.dev.client.module.ToggleNotifications;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -29,6 +33,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.Strategy;
@@ -36,6 +41,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
@@ -76,6 +82,7 @@ final class SeedWorld {
 	private static final int THREADS = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
 	private static final PriorityBlockingQueue<Job> QUEUE = new PriorityBlockingQueue<>();
 	private static final AtomicLong ORDER = new AtomicLong();
+	private static final int SURFACE_FROM = 16;
 	private static HolderLookup.Provider registries;
 
 	static {
@@ -101,8 +108,13 @@ final class SeedWorld {
 	private final PalettedContainerFactory containers;
 	private final StructureManager structures;
 	private final Map<Long, CompletableFuture<SeedChunk>> terrain = new HashMap<>();
-	private final Map<Long, CompletableFuture<Map<Long, PredictedOres>>> decorations = new HashMap<>();
+	private final Map<Long, CompletableFuture<Map<Long, Decorated>>> decorations = new HashMap<>();
 	private final Map<Long, CompletableFuture<PredictedOres>> results = new HashMap<>();
+	private final Map<Long, CompletableFuture<Expected>> expectations = new HashMap<>();
+	private final Map<Long, CompletableFuture<Surface>> surfaces = new HashMap<>();
+	private final String label;
+	private final boolean openSpace;
+	private final boolean vegetation;
 	private final Map<Long, BiomeGenerationSettings> carverBiomes = new ConcurrentHashMap<>();
 	private final AtomicBoolean failed = new AtomicBoolean();
 	private volatile boolean closed;
@@ -111,8 +123,11 @@ final class SeedWorld {
 	private volatile int keep = Integer.MAX_VALUE;
 
 	private SeedWorld(long seed, ResourceKey<LevelStem> stem, LevelHeightAccessor heights, RegistryAccess registryAccess,
-			DimensionType dimensionType, int lastStep) {
+			DimensionType dimensionType, int lastStep, String label, boolean openSpace, boolean vegetation) {
 		this.seed = seed;
+		this.label = label;
+		this.openSpace = openSpace;
+		this.vegetation = vegetation;
 		this.zoomSeed = BiomeManager.obfuscateSeed(seed);
 		this.heights = heights;
 		this.registryAccess = registryAccess;
@@ -144,6 +159,14 @@ final class SeedWorld {
 	}
 
 	static CompletableFuture<SeedWorld> create(ClientLevel level, long seed) {
+		return create(level, seed, "Xray (Brute)", false);
+	}
+
+	static CompletableFuture<SeedWorld> create(ClientLevel level, long seed, String label, boolean openSpace) {
+		return create(level, seed, label, openSpace, false);
+	}
+
+	static CompletableFuture<SeedWorld> create(ClientLevel level, long seed, String label, boolean openSpace, boolean vegetation) {
 		ResourceKey<LevelStem> stem = level.dimension() == Level.OVERWORLD ? LevelStem.OVERWORLD
 				: level.dimension() == Level.NETHER ? LevelStem.NETHER : null;
 		if (stem == null) {
@@ -152,12 +175,13 @@ final class SeedWorld {
 		LevelHeightAccessor heights = LevelHeightAccessor.create(level.getMinY(), level.getHeight());
 		RegistryAccess access = level.registryAccess();
 		DimensionType type = level.dimensionType();
-		int lastStep = (stem == LevelStem.NETHER ? GenerationStep.Decoration.UNDERGROUND_DECORATION : GenerationStep.Decoration.UNDERGROUND_ORES).ordinal();
-		return CompletableFuture.supplyAsync(() -> new SeedWorld(seed, stem, heights, access, type, lastStep), executor(-1))
+		int lastStep = vegetation ? Integer.MAX_VALUE
+				: (stem == LevelStem.NETHER ? GenerationStep.Decoration.UNDERGROUND_DECORATION : GenerationStep.Decoration.UNDERGROUND_ORES).ordinal();
+		return CompletableFuture.supplyAsync(() -> new SeedWorld(seed, stem, heights, access, type, lastStep, label, openSpace, vegetation), executor(-1))
 				.whenComplete((world, error) -> {
 					if (error != null) {
-						LOGGER.error("Frayd: Xray (Brute) couldn't set up world generation", error);
-						Minecraft.getInstance().execute(() -> ToggleNotifications.info("Xray (Brute): couldn't set up world generation, see the log."));
+						LOGGER.error("Frayd: " + label + " couldn't set up world generation", error);
+						Minecraft.getInstance().execute(() -> ToggleNotifications.info(label + ": couldn't set up world generation, see the log."));
 					}
 				});
 	}
@@ -210,6 +234,8 @@ final class SeedWorld {
 		this.centerZ = z;
 		this.keep = radius + 3;
 		this.results.keySet().removeIf(key -> distance(key) > radius + 1);
+		this.expectations.keySet().removeIf(key -> distance(key) > radius + 1);
+		this.surfaces.keySet().removeIf(key -> distance(key) > radius + 1);
 		this.decorations.keySet().removeIf(key -> distance(key) > radius + 2);
 		this.terrain.keySet().removeIf(key -> distance(key) > radius + 3);
 		this.carverBiomes.keySet().removeIf(key -> distance(key) > radius + 12);
@@ -217,6 +243,16 @@ final class SeedWorld {
 
 	PredictedOres request(int x, int z) {
 		CompletableFuture<PredictedOres> future = live(this.results, ChunkPos.asLong(x, z), () -> startResult(x, z));
+		return future.isDone() && !future.isCompletedExceptionally() ? future.join() : null;
+	}
+
+	Expected expected(int x, int z) {
+		CompletableFuture<Expected> future = live(this.expectations, ChunkPos.asLong(x, z), () -> startExpected(x, z));
+		return future.isDone() && !future.isCompletedExceptionally() ? future.join() : null;
+	}
+
+	Surface surface(int x, int z) {
+		CompletableFuture<Surface> future = live(this.surfaces, ChunkPos.asLong(x, z), () -> startSurface(x, z));
 		return future.isDone() && !future.isCompletedExceptionally() ? future.join() : null;
 	}
 
@@ -252,7 +288,7 @@ final class SeedWorld {
 
 	private CompletableFuture<PredictedOres> startResult(int x, int z) {
 		long key = ChunkPos.asLong(x, z);
-		List<CompletableFuture<Map<Long, PredictedOres>>> parts = new ArrayList<>(9);
+		List<CompletableFuture<Map<Long, Decorated>>> parts = new ArrayList<>(9);
 		parts.add(decoration(x, z));
 		for (int dx = -1; dx <= 1; dx++) {
 			for (int dz = -1; dz <= 1; dz++) {
@@ -266,18 +302,144 @@ final class SeedWorld {
 				return null;
 			}
 			List<PredictedOres> pieces = new ArrayList<>(parts.size());
-			for (CompletableFuture<Map<Long, PredictedOres>> part : parts) {
-				Map<Long, PredictedOres> map = part.join();
+			for (CompletableFuture<Map<Long, Decorated>> part : parts) {
+				Map<Long, Decorated> map = part.join();
 				if (map == null) {
 					return null;
 				}
-				pieces.add(map.get(key));
+				pieces.add(map.get(key).ores());
 			}
 			return PredictedOres.merge(pieces);
 		}, executor(distance(x, z)));
 	}
 
-	private CompletableFuture<Map<Long, PredictedOres>> decoration(int x, int z) {
+	private CompletableFuture<Expected> startExpected(int x, int z) {
+		long key = ChunkPos.asLong(x, z);
+		List<CompletableFuture<Map<Long, Decorated>>> parts = new ArrayList<>(9);
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				parts.add(decoration(x + dx, z + dz));
+			}
+		}
+		CompletableFuture<SeedChunk> own = terrain(x, z);
+		CompletableFuture<?>[] all = new CompletableFuture<?>[parts.size() + 1];
+		for (int i = 0; i < parts.size(); i++) {
+			all[i] = parts.get(i);
+		}
+		all[parts.size()] = own;
+		return CompletableFuture.allOf(all).thenApplyAsync(ignored -> {
+			SeedChunk chunk = own.join();
+			if (skip(x, z) || chunk == null) {
+				return null;
+			}
+			int minY = this.heights.getMinY();
+			int height = this.heights.getHeight();
+			long[] open = new long[(height * 256 + 63) >> 6];
+			LevelChunkSection[] sections = chunk.getSections();
+			for (int i = 0; i < sections.length; i++) {
+				LevelChunkSection section = sections[i];
+				int base = i * 16;
+				for (int y = 0; y < 16 && base + y < height; y++) {
+					for (int bz = 0; bz < 16; bz++) {
+						for (int bx = 0; bx < 16; bx++) {
+							if (section.hasOnlyAir() || isOpen(section.getBlockState(bx, y, bz))) {
+								int index = Expected.index(base + y, bz, bx);
+								open[index >> 6] |= 1L << (index & 63);
+							}
+						}
+					}
+				}
+			}
+			for (CompletableFuture<Map<Long, Decorated>> part : parts) {
+				Map<Long, Decorated> map = part.join();
+				if (map == null) {
+					return null;
+				}
+				Decorated decorated = map.get(key);
+				if (decorated != null && decorated.carved() != null) {
+					LongIterator iterator = decorated.carved().iterator();
+					while (iterator.hasNext()) {
+						long index = iterator.nextLong();
+						open[(int) (index >> 6)] |= 1L << (index & 63);
+					}
+				}
+			}
+			int[] surface = new int[256];
+			for (int bz = 0; bz < 16; bz++) {
+				for (int bx = 0; bx < 16; bx++) {
+					surface[bz << 4 | bx] = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+				}
+			}
+			return new Expected(minY, height, open, surface);
+		}, executor(distance(x, z)));
+	}
+
+	private CompletableFuture<Surface> startSurface(int x, int z) {
+		long key = ChunkPos.asLong(x, z);
+		List<CompletableFuture<Map<Long, Decorated>>> parts = new ArrayList<>(9);
+		parts.add(decoration(x, z));
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (dx != 0 || dz != 0) {
+					parts.add(decoration(x + dx, z + dz));
+				}
+			}
+		}
+		CompletableFuture<SeedChunk> own = terrain(x, z);
+		CompletableFuture<?>[] all = new CompletableFuture<?>[parts.size() + 1];
+		for (int i = 0; i < parts.size(); i++) {
+			all[i] = parts.get(i);
+		}
+		all[parts.size()] = own;
+		return CompletableFuture.allOf(all).thenApplyAsync(ignored -> {
+			SeedChunk chunk = own.join();
+			if (skip(x, z) || chunk == null) {
+				return null;
+			}
+			Long2ObjectOpenHashMap<BlockState> overlay = new Long2ObjectOpenHashMap<>();
+			for (CompletableFuture<Map<Long, Decorated>> part : parts) {
+				Map<Long, Decorated> map = part.join();
+				if (map == null) {
+					return null;
+				}
+				Decorated decorated = map.get(key);
+				if (decorated != null && decorated.changes() != null) {
+					for (Long2ObjectMap.Entry<BlockState> entry : decorated.changes().long2ObjectEntrySet()) {
+						overlay.putIfAbsent(entry.getLongKey(), entry.getValue());
+					}
+				}
+			}
+			int minY = this.heights.getMinY();
+			int height = this.heights.getHeight();
+			LevelChunkSection[] sections = chunk.getSections();
+			int[] ground = new int[256];
+			for (int bz = 0; bz < 16; bz++) {
+				for (int bx = 0; bx < 16; bx++) {
+					int top = minY;
+					for (int dy = height - 1; dy >= 0; dy--) {
+						LevelChunkSection section = sections[dy >> 4];
+						if (section.hasOnlyAir()) {
+							dy = (dy >> 4 << 4);
+							continue;
+						}
+						BlockState state = section.getBlockState(bx, dy & 15, bz);
+						if (!state.isAir() && state.getFluidState().isEmpty()) {
+							top = minY + dy;
+							break;
+						}
+					}
+					ground[bz << 4 | bx] = top;
+				}
+			}
+			return new Surface(chunk, overlay, minY, height, ground);
+		}, executor(distance(x, z)));
+	}
+
+	private static boolean isOpen(BlockState state) {
+		return state.isAir() || !state.getFluidState().isEmpty();
+	}
+
+	private CompletableFuture<Map<Long, Decorated>> decoration(int x, int z) {
 		return live(this.decorations, ChunkPos.asLong(x, z), () -> {
 			List<CompletableFuture<SeedChunk>> parts = new ArrayList<>(9);
 			for (int dx = -1; dx <= 1; dx++) {
@@ -289,15 +451,17 @@ final class SeedWorld {
 				if (skip(x, z)) {
 					return null;
 				}
+				SeedChunk[] originals = new SeedChunk[parts.size()];
 				SeedChunk[] chunks = new SeedChunk[parts.size()];
 				for (int i = 0; i < chunks.length; i++) {
 					SeedChunk chunk = parts.get(i).join();
 					if (chunk == null) {
 						return null;
 					}
+					originals[i] = chunk;
 					chunks[i] = chunk.copy();
 				}
-				return guard(() -> decorate(new ChunkPos(x, z), chunks));
+				return guard(() -> decorate(new ChunkPos(x, z), originals, chunks));
 			}, executor(distance(x, z)));
 		});
 	}
@@ -312,8 +476,8 @@ final class SeedWorld {
 			return task.get();
 		} catch (RuntimeException | LinkageError e) {
 			if (this.failed.compareAndSet(false, true)) {
-				LOGGER.error("Frayd: Xray (Brute) world generation failed", e);
-				Minecraft.getInstance().execute(() -> ToggleNotifications.info("Xray (Brute): world generation failed, see the log."));
+				LOGGER.error("Frayd: " + this.label + " world generation failed", e);
+				Minecraft.getInstance().execute(() -> ToggleNotifications.info(this.label + ": world generation failed, see the log."));
 			}
 			throw e;
 		}
@@ -381,7 +545,7 @@ final class SeedWorld {
 				biomeAt(QuartPos.fromBlock(pos.getMinBlockX()), 0, QuartPos.fromBlock(pos.getMinBlockZ()))));
 	}
 
-	private Map<Long, PredictedOres> decorate(ChunkPos center, SeedChunk[] chunks) {
+	private Map<Long, Decorated> decorate(ChunkPos center, SeedChunk[] originals, SeedChunk[] chunks) {
 		SeedLevel level = new SeedLevel(this, center, chunks);
 		BlockPos origin = new BlockPos(center.getMinBlockX(), this.heights.getMinY(), center.getMinBlockZ());
 		WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
@@ -412,11 +576,61 @@ final class SeedWorld {
 				}
 			}
 		}
-		Map<Long, PredictedOres> out = new HashMap<>();
-		for (SeedChunk chunk : chunks) {
-			out.put(chunk.getPos().toLong(), PredictedOres.scan(chunk));
+		Map<Long, Decorated> out = new HashMap<>();
+		for (int i = 0; i < chunks.length; i++) {
+			SeedChunk chunk = chunks[i];
+			out.put(chunk.getPos().toLong(), new Decorated(PredictedOres.scan(chunk), this.openSpace ? carved(originals[i], chunk) : null,
+					this.vegetation ? changes(originals[i], chunk) : null));
 		}
 		return out;
+	}
+
+	private LongOpenHashSet carved(SeedChunk before, SeedChunk after) {
+		LongOpenHashSet carved = new LongOpenHashSet();
+		LevelChunkSection[] old = before.getSections();
+		LevelChunkSection[] now = after.getSections();
+		int height = this.heights.getHeight();
+		for (int i = 0; i < now.length; i++) {
+			if (now[i].hasOnlyAir() && old[i].hasOnlyAir()) {
+				continue;
+			}
+			int base = i * 16;
+			for (int y = 0; y < 16 && base + y < height; y++) {
+				for (int z = 0; z < 16; z++) {
+					for (int x = 0; x < 16; x++) {
+						if (isOpen(now[i].getBlockState(x, y, z)) && !isOpen(old[i].getBlockState(x, y, z))) {
+							carved.add(Expected.index(base + y, z, x));
+						}
+					}
+				}
+			}
+		}
+		return carved;
+	}
+
+	private Long2ObjectOpenHashMap<BlockState> changes(SeedChunk before, SeedChunk after) {
+		Long2ObjectOpenHashMap<BlockState> changes = new Long2ObjectOpenHashMap<>();
+		LevelChunkSection[] old = before.getSections();
+		LevelChunkSection[] now = after.getSections();
+		int height = this.heights.getHeight();
+		int first = Math.max(0, (SURFACE_FROM - this.heights.getMinY()) >> 4);
+		for (int i = first; i < now.length; i++) {
+			if (now[i].hasOnlyAir() && old[i].hasOnlyAir()) {
+				continue;
+			}
+			int base = i * 16;
+			for (int y = 0; y < 16 && base + y < height; y++) {
+				for (int z = 0; z < 16; z++) {
+					for (int x = 0; x < 16; x++) {
+						BlockState state = now[i].getBlockState(x, y, z);
+						if (state != old[i].getBlockState(x, y, z)) {
+							changes.put(Expected.index(base + y, z, x), state);
+						}
+					}
+				}
+			}
+		}
+		return changes;
 	}
 
 	private static Executor executor(int priority) {
@@ -436,6 +650,43 @@ final class SeedWorld {
 			} catch (Throwable e) {
 				LOGGER.error("Frayd: Xray (Brute) task failed", e);
 			}
+		}
+	}
+
+	private record Decorated(PredictedOres ores, LongOpenHashSet carved, Long2ObjectOpenHashMap<BlockState> changes) {
+	}
+
+	record Surface(SeedChunk terrain, Long2ObjectOpenHashMap<BlockState> overlay, int minY, int height, int[] ground) {
+		BlockState state(int x, int y, int z) {
+			int dy = y - this.minY;
+			if (dy < 0 || dy >= this.height) {
+				return Blocks.AIR.defaultBlockState();
+			}
+			BlockState changed = this.overlay.get(Expected.index(dy, z, x));
+			return changed != null ? changed : this.terrain.getSections()[dy >> 4].getBlockState(x, dy & 15, z);
+		}
+
+		int ground(int z, int x) {
+			return this.ground[z << 4 | x];
+		}
+	}
+
+	record Expected(int minY, int height, long[] open, int[] surface) {
+		static int index(int dy, int z, int x) {
+			return dy << 8 | z << 4 | x;
+		}
+
+		boolean isOpen(int y, int z, int x) {
+			int dy = y - this.minY;
+			if (dy < 0 || dy >= this.height) {
+				return true;
+			}
+			int index = index(dy, z, x);
+			return (this.open[index >> 6] >>> (index & 63) & 1L) != 0;
+		}
+
+		int surface(int z, int x) {
+			return this.surface[z << 4 | x];
 		}
 	}
 
